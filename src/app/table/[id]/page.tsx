@@ -247,7 +247,7 @@ export default function CustomerMenu() {
       </header>
 
       {/* Search & Categories */}
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-4 bg-background/95 backdrop-blur sticky top-[73px] z-30">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
@@ -261,7 +261,7 @@ export default function CustomerMenu() {
         <div className="flex space-x-2 overflow-x-auto pb-2 no-scrollbar">
           <Button 
             variant={selectedCategory === 'all' ? 'default' : 'outline'}
-            className="rounded-full flex-shrink-0"
+            className="rounded-full flex-shrink-0 h-8 text-xs"
             onClick={() => setSelectedCategory('all')}
           >
             All
@@ -270,7 +270,7 @@ export default function CustomerMenu() {
             <Button 
               key={cat.id}
               variant={selectedCategory === cat.id ? 'default' : 'outline'}
-              className="rounded-full flex-shrink-0"
+              className="rounded-full flex-shrink-0 h-8 text-xs"
               onClick={() => setSelectedCategory(cat.id)}
             >
               {cat.name}
@@ -279,37 +279,34 @@ export default function CustomerMenu() {
         </div>
       </div>
 
-      {/* Live Menu Items Grid (No Photos) */}
-      <main className="flex-1 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Line-wise Menu Items List */}
+      <main className="flex-1 p-4 space-y-2">
         {filteredMenu.map((item) => (
-          <Card key={item.id} className="border-none shadow-md bg-white group hover:shadow-lg transition-all duration-300">
-            <CardHeader className="flex flex-row items-start justify-between p-5 pb-2">
-              <CardTitle className="text-xl font-headline text-foreground">{item.name}</CardTitle>
-              <Badge className="bg-primary/10 text-primary font-bold border-none py-1 px-3 text-sm">
-                ${item.price.toFixed(2)}
-              </Badge>
-            </CardHeader>
-            <CardContent className="p-5 pt-0 space-y-3">
-              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
-                {item.description}
-              </p>
-            </CardContent>
-            <CardFooter className="p-5 pt-0">
+          <Card key={item.id} className="border-none shadow-sm bg-white overflow-hidden hover:bg-muted/5 transition-colors">
+            <div className="flex items-center p-3 gap-4">
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-center gap-2 mb-0.5">
+                  <h3 className="font-bold text-base text-foreground truncate">{item.name}</h3>
+                  <span className="font-bold text-primary whitespace-nowrap">${item.price.toFixed(2)}</span>
+                </div>
+                <p className="text-xs text-muted-foreground truncate leading-tight">
+                  {item.description}
+                </p>
+              </div>
               <Button 
+                size="sm"
                 onClick={() => addToCart(item)}
-                className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 rounded-full font-bold shadow-sm h-11"
+                className="bg-secondary text-secondary-foreground hover:bg-secondary/90 shrink-0 h-9 w-9 rounded-full p-0 flex items-center justify-center shadow-sm"
               >
-                <Plus className="w-4 h-4 mr-2" />
-                Add to Cart
+                <Plus className="w-5 h-5" />
               </Button>
-            </CardFooter>
+            </div>
           </Card>
         ))}
         {filteredMenu.length === 0 && !menuLoading && (
-          <div className="col-span-full text-center py-20 bg-white rounded-3xl border-2 border-dashed border-muted">
-            <UtensilsCrossed className="w-16 h-16 mx-auto text-muted mb-4 opacity-50" />
-            <p className="text-xl font-headline text-muted-foreground">Oops! No items found.</p>
-            <p className="text-sm text-muted-foreground">Try searching for something else or browse another category.</p>
+          <div className="text-center py-20 bg-white rounded-2xl border border-dashed">
+            <UtensilsCrossed className="w-12 h-12 mx-auto text-muted mb-4 opacity-50" />
+            <p className="font-headline text-muted-foreground">No items found.</p>
           </div>
         )}
       </main>
