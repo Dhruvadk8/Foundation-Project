@@ -1,11 +1,12 @@
 
 "use client"
 
-import { useState, useMemo } from 'react'
-import { collection, query, orderBy, doc } from 'firebase/firestore'
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'
-import { Order, MenuItem, OrderStatus } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { collection, query, orderBy } from 'firebase/firestore'
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase'
+import { Order } from '@/lib/types'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -16,12 +17,32 @@ import { format } from 'date-fns'
 
 export default function AdminDashboard() {
   const db = useFirestore()
+  const router = useRouter()
+  const { user, isUserLoading } = useUser()
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login')
+    }
+  }, [user, isUserLoading, router])
+
   const ordersQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
     return query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
-  }, [db])
+  }, [db, user])
   
-  const { data: ordersData, isLoading } = useCollection<Order>(ordersQuery)
+  const { data: ordersData, isLoading: ordersLoading } = useCollection<Order>(ordersQuery)
   const orders = ordersData || []
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!user) return null
 
   const totalRevenue = orders.reduce((sum, order) => sum + (order.totalPrice || 0), 0)
   const pendingOrders = orders.filter(o => o.status === 'Pending').length
@@ -62,7 +83,7 @@ export default function AdminDashboard() {
           <div className="flex items-center space-x-4">
             <Badge className="bg-green-100 text-green-700 border-green-200">Online</Badge>
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
-              AM
+              {user.email?.substring(0, 2).toUpperCase()}
             </div>
           </div>
         </header>
@@ -135,7 +156,7 @@ export default function AdminDashboard() {
 
             <TabsContent value="orders">
               <Card className="border-none shadow-md bg-white">
-                {isLoading ? (
+                {ordersLoading ? (
                   <div className="p-12 flex justify-center">
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>

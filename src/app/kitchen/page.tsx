@@ -1,9 +1,10 @@
 
 "use client"
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { collection, query, orderBy, doc } from 'firebase/firestore'
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser } from '@/firebase'
 import { Order, OrderStatus } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -16,9 +17,19 @@ import { generateAudibleNotificationTrigger } from '@/ai/flows/generate-audible-
 
 export default function KitchenDashboard() {
   const db = useFirestore()
+  const router = useRouter()
+  const { user, isUserLoading } = useUser()
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login')
+    }
+  }, [user, isUserLoading, router])
+
   const ordersQuery = useMemoFirebase(() => {
+    if (!db || !user) return null
     return query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
-  }, [db])
+  }, [db, user])
 
   const { data: orderList, isLoading: loading } = useCollection<Order>(ordersQuery)
   const orders = orderList || []
@@ -94,6 +105,16 @@ export default function KitchenDashboard() {
       default: return <Clock className="w-4 h-4" />
     }
   }
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#FFF3E0]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
+  }
+
+  if (!user) return null
 
   return (
     <div className="flex flex-col h-screen bg-[#FFF3E0]">
