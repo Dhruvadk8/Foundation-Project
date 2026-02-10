@@ -3,14 +3,15 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { useAuth, useUser, initiateEmailSignIn } from '@/firebase'
+import { doc, getDoc } from 'firebase/firestore'
+import { useAuth, useUser, useFirestore, initiateEmailSignIn } from '@/firebase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { UtensilsCrossed, Loader2 } from 'lucide-react'
+import { UtensilsCrossed, Loader2, ShieldCheck } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
+import { signOut } from 'firebase/auth'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -18,13 +19,36 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const { user, isUserLoading } = useUser()
   const auth = useAuth()
+  const db = useFirestore()
   const router = useRouter()
 
   useEffect(() => {
-    if (user && !isUserLoading) {
-      router.push('/')
+    const checkAdmin = async () => {
+      if (user && !isUserLoading) {
+        setIsLoading(true)
+        try {
+          // Check if user is in roles_admin collection
+          const adminDoc = await getDoc(doc(db, 'roles_admin', user.uid))
+          if (adminDoc.exists()) {
+            router.push('/admin')
+          } else {
+            // Not an admin, sign out and show error
+            await signOut(auth)
+            toast({
+              variant: "destructive",
+              title: "Access Denied",
+              description: "This portal is for authorized administrators only.",
+            })
+          }
+        } catch (error) {
+          console.error("Admin check error", error)
+        } finally {
+          setIsLoading(false)
+        }
+      }
     }
-  }, [user, isUserLoading, router])
+    checkAdmin()
+  }, [user, isUserLoading, router, db, auth])
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault()
@@ -64,20 +88,20 @@ export default function LoginPage() {
         <CardHeader className="text-center space-y-1">
           <div className="flex justify-center mb-4">
             <div className="p-3 bg-primary/10 rounded-full">
-              <UtensilsCrossed className="w-8 h-8 text-primary" />
+              <ShieldCheck className="w-8 h-8 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-headline text-primary">Welcome Back</CardTitle>
-          <CardDescription>Enter your credentials to access your account</CardDescription>
+          <CardTitle className="text-2xl font-headline text-primary">Admin Access Only</CardTitle>
+          <CardDescription>Enter your owner credentials to manage QR Bistro</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">Admin Email</Label>
               <Input 
                 id="email" 
                 type="email" 
-                placeholder="chef@qrbistro.com" 
+                placeholder="owner@qrbistro.com" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -99,13 +123,10 @@ export default function LoginPage() {
           <CardFooter className="flex flex-col space-y-4">
             <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Sign In
+              Secure Login
             </Button>
-            <div className="text-sm text-center text-muted-foreground">
-              Don&apos;t have an account?{' '}
-              <Link href="/signup" className="text-primary hover:underline font-bold">
-                Sign Up
-              </Link>
+            <div className="text-xs text-center text-muted-foreground">
+              Unauthorized access is strictly prohibited and monitored.
             </div>
           </CardFooter>
         </form>

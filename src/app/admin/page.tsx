@@ -1,40 +1,65 @@
 
 "use client"
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { collection, query, orderBy } from 'firebase/firestore'
-import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase'
-import { Order } from '@/lib/types'
-import { Card, CardContent } from '@/components/ui/card'
+import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore'
+import { useFirestore, useCollection, useMemoFirebase, useUser, useAuth } from '@/firebase'
+import { Order, Table as RestaurantTable } from '@/lib/types'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2 } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { format } from 'date-fns'
+import { MOCK_TABLES } from '@/lib/mock-data'
+import { QRCodeSVG } from 'qrcode.react'
+import { signOut } from 'firebase/auth'
 
 export default function AdminDashboard() {
   const db = useFirestore()
+  const auth = useAuth()
   const router = useRouter()
   const { user, isUserLoading } = useUser()
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.push('/login')
+    const checkAdmin = async () => {
+      if (!isUserLoading) {
+        if (!user) {
+          router.push('/login')
+          return
+        }
+        
+        try {
+          const adminDoc = await getDoc(doc(db, 'roles_admin', user.uid))
+          if (adminDoc.exists()) {
+            setIsAdmin(true)
+          } else {
+            setIsAdmin(false)
+            await signOut(auth)
+            router.push('/login')
+          }
+        } catch (error) {
+          console.error("Admin check failed", error)
+          setIsAdmin(false)
+        }
+      }
     }
-  }, [user, isUserLoading, router])
+    checkAdmin()
+  }, [user, isUserLoading, router, db, auth])
 
   const ordersQuery = useMemoFirebase(() => {
-    if (!db || !user) return null
+    if (!db || !user || isAdmin === false) return null
     return query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
-  }, [db, user])
+  }, [db, user, isAdmin])
   
   const { data: ordersData, isLoading: ordersLoading } = useCollection<Order>(ordersQuery)
   const orders = ordersData || []
 
-  if (isUserLoading) {
+  if (isUserLoading || isAdmin === null) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -42,11 +67,18 @@ export default function AdminDashboard() {
     )
   }
 
-  if (!user) return null
+  if (!user || !isAdmin) return null
 
   const totalRevenue = orders.reduce((sum, order) => sum + (order.totalPrice || 0), 0)
   const pendingOrders = orders.filter(o => o.status === 'Pending').length
   const completedToday = orders.filter(o => o.status === 'Served').length
+
+  const getBaseUrl = () => {
+    if (typeof window !== 'undefined') {
+      return `${window.location.protocol}//${window.location.host}`
+    }
+    return ''
+  }
 
   return (
     <div className="flex h-screen bg-background">
@@ -69,8 +101,8 @@ export default function AdminDashboard() {
             <Users className="w-4 h-4 mr-2" /> Tables
           </Button>
           <div className="pt-4 mt-4 border-t">
-            <Button variant="ghost" className="w-full justify-start">
-              <Settings className="w-4 h-4 mr-2" /> Settings
+            <Button variant="ghost" className="w-full justify-start" onClick={() => signOut(auth)}>
+              <Settings className="w-4 h-4 mr-2" /> Log Out
             </Button>
           </div>
         </nav>
@@ -81,7 +113,7 @@ export default function AdminDashboard() {
         <header className="h-16 bg-white border-b px-8 flex items-center justify-between sticky top-0 z-10">
           <h1 className="text-xl font-headline">Overview</h1>
           <div className="flex items-center space-x-4">
-            <Badge className="bg-green-100 text-green-700 border-green-200">Online</Badge>
+            <Badge className="bg-green-100 text-green-700 border-green-200">Owner Active</Badge>
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
               {user.email?.substring(0, 2).toUpperCase()}
             </div>
@@ -130,8 +162,8 @@ export default function AdminDashboard() {
                   <Users className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Active Tables</p>
-                  <p className="text-2xl font-bold">8/12</p>
+                  <p className="text-sm text-muted-foreground">Total Tables</p>
+                  <p className="text-2xl font-bold">{MOCK_TABLES.length}</p>
                 </div>
               </CardContent>
             </Card>
@@ -141,6 +173,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <TabsList className="bg-white p-1 border">
                 <TabsTrigger value="orders">All Orders</TabsTrigger>
+                <TabsTrigger value="qr">QR Generation</TabsTrigger>
                 <TabsTrigger value="menu">Menu Management</TabsTrigger>
               </TabsList>
               <div className="flex items-center space-x-2">
@@ -213,6 +246,40 @@ export default function AdminDashboard() {
                   </Table>
                 )}
               </Card>
+            </TabsContent>
+
+            <TabsContent value="qr">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {MOCK_TABLES.map((table) => (
+                  <Card key={table.id} className="border-none shadow-md bg-white text-center">
+                    <CardHeader>
+                      <CardTitle className="font-headline">{table.name}</CardTitle>
+                      <CardDescription>Unique ordering link for this table</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col items-center space-y-4">
+                      <div className="bg-white p-4 rounded-xl border-2 border-primary/10">
+                        <QRCodeSVG 
+                          value={`${getBaseUrl()}/table/${table.id}`} 
+                          size={180}
+                          level="H"
+                          includeMargin={true}
+                        />
+                      </div>
+                      <p className="text-xs font-mono text-muted-foreground break-all px-4">
+                        {getBaseUrl()}/table/{table.id}
+                      </p>
+                    </CardContent>
+                    <CardFooter className="flex justify-center gap-2 border-t pt-4">
+                      <Button variant="outline" size="sm" className="gap-2">
+                        <Download className="w-4 h-4" /> Download
+                      </Button>
+                      <Button variant="outline" size="sm" className="gap-2">
+                        <Printer className="w-4 h-4" /> Print
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
             </TabsContent>
 
             <TabsContent value="menu">

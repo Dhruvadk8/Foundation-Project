@@ -10,7 +10,7 @@ import { MenuItem, OrderItem, OrderStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft, Loader2 } from 'lucide-react'
+import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft, Loader2, UtensilsCrossed } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from '@/components/ui/sheet'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -23,7 +23,8 @@ export default function CustomerMenu() {
   const db = useFirestore()
   const auth = useAuth()
   const { user, isUserLoading } = useUser()
-  const { id: tableId } = useParams()
+  const params = useParams()
+  const tableId = params?.id as string
   const router = useRouter()
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [cart, setCart] = useState<OrderItem[]>([])
@@ -42,6 +43,9 @@ export default function CustomerMenu() {
 
   const filteredMenu = useMemo(() => {
     return MOCK_MENU.filter(item => {
+      // ONLY SHOW AVAILABLE ITEMS
+      if (!item.available) return false
+      
       const matchesCategory = selectedCategory === 'all' || item.categoryId === selectedCategory
       const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase())
       return matchesCategory && matchesSearch
@@ -89,7 +93,7 @@ export default function CustomerMenu() {
 
       addDocumentNonBlocking(collection(db, 'orders'), {
         tableId,
-        customerId: user.uid, // Required by security rules
+        customerId: user.uid,
         items: cart,
         totalPrice: cartTotal,
         status: 'Pending' as OrderStatus,
@@ -233,12 +237,12 @@ export default function CustomerMenu() {
         </Sheet>
       </header>
 
-      {/* Categories Horizontal Scroll */}
+      {/* Search & Categories */}
       <div className="p-4 space-y-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input 
-            placeholder="Search food items..." 
+            placeholder="Search our delicious menu..." 
             className="pl-10 rounded-full border-primary/20 bg-white"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -266,34 +270,34 @@ export default function CustomerMenu() {
         </div>
       </div>
 
-      {/* Menu Grid */}
-      <main className="flex-1 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Available Menu Items Grid */}
+      <main className="flex-1 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredMenu.map((item) => (
-          <Card key={item.id} className="overflow-hidden border-none shadow-md bg-white group">
-            <div className="relative h-48 w-full overflow-hidden">
+          <Card key={item.id} className="overflow-hidden border-none shadow-md bg-white group hover:shadow-lg transition-all duration-300">
+            <div className="relative h-56 w-full overflow-hidden">
               <Image 
                 src={item.image} 
                 alt={item.name} 
                 fill 
-                className="object-cover group-hover:scale-110 transition-transform duration-500"
+                className="object-cover group-hover:scale-105 transition-transform duration-700"
                 data-ai-hint="food dish"
               />
-              <div className="absolute top-2 right-2">
-                <Badge className="bg-white/90 text-primary font-bold shadow-sm backdrop-blur">
+              <div className="absolute top-3 right-3">
+                <Badge className="bg-white/95 text-primary font-bold shadow-sm backdrop-blur py-1 px-3 text-sm">
                   ${item.price.toFixed(2)}
                 </Badge>
               </div>
             </div>
-            <CardContent className="p-4 space-y-2">
-              <h3 className="text-lg font-headline">{item.name}</h3>
-              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
+            <CardContent className="p-5 space-y-3">
+              <h3 className="text-xl font-headline text-foreground">{item.name}</h3>
+              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed h-10">
                 {item.description}
               </p>
             </CardContent>
-            <CardFooter className="p-4 pt-0">
+            <CardFooter className="p-5 pt-0">
               <Button 
                 onClick={() => addToCart(item)}
-                className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 rounded-full font-bold shadow-sm"
+                className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90 rounded-full font-bold shadow-sm h-11"
               >
                 <Plus className="w-4 h-4 mr-2" />
                 Add to Cart
@@ -302,8 +306,10 @@ export default function CustomerMenu() {
           </Card>
         ))}
         {filteredMenu.length === 0 && (
-          <div className="col-span-full text-center py-10 text-muted-foreground">
-            No items found matching your search.
+          <div className="col-span-full text-center py-20 bg-white rounded-3xl border-2 border-dashed border-muted">
+            <UtensilsCrossed className="w-16 h-16 mx-auto text-muted mb-4 opacity-50" />
+            <p className="text-xl font-headline text-muted-foreground">Oops! No items found.</p>
+            <p className="text-sm text-muted-foreground">Try searching for something else or browse another category.</p>
           </div>
         )}
       </main>
