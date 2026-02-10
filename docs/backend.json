@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "User": {
@@ -30,6 +31,43 @@
         "displayName",
         "role"
       ]
+    },
+    "menuItem": {
+      "title": "Menu Item",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "categoryId": { "type": "string" },
+        "description": { "type": "string" },
+        "image": { "type": "string" },
+        "available": { "type": "boolean" }
+      },
+      "required": ["name", "price", "categoryId", "available"]
+    },
+    "order": {
+      "title": "Order",
+      "type": "object",
+      "properties": {
+        "tableId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Preparing", "Ready", "Served"] },
+        "timestamp": { "type": "object" },
+        "summary": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "string" },
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "quantity": { "type": "number" }
+            }
+          }
+        }
+      }
     }
   },
   "auth": {
@@ -41,35 +79,13 @@
   "firestore": {
     "structure": [
       {
-        "path": "/tables/{tableId}",
-        "definition": {
-          "entityName": "table",
-          "schema": {
-            "$ref": "#/backend/entities/table"
-          },
-          "description": "Represents a table in the restaurant. Includes tableId.",
-          "params": [
-            {
-              "name": "tableId",
-              "description": "Unique identifier for the table."
-            }
-          ]
-        }
-      },
-      {
         "path": "/menu/{menuItemId}",
         "definition": {
           "entityName": "menuItem",
           "schema": {
             "$ref": "#/backend/entities/menuItem"
           },
-          "description": "Represents a menu item in the restaurant. Includes menuItemId.",
-          "params": [
-            {
-              "name": "menuItemId",
-              "description": "Unique identifier for the menu item."
-            }
-          ]
+          "description": "Restaurant menu items."
         }
       },
       {
@@ -79,29 +95,15 @@
           "schema": {
             "$ref": "#/backend/entities/order"
           },
-          "description": "Represents an order placed by a customer. Includes tableId for authorization independence.",
-          "params": [
-            {
-              "name": "orderId",
-              "description": "Unique identifier for the order."
-            }
-          ]
+          "description": "Customer orders."
         }
       },
       {
         "path": "/roles_admin/{userId}",
         "definition": {
           "entityName": "adminRole",
-          "schema": {
-            "$ref": "#/backend/entities/adminRole"
-          },
-          "description": "Indicates that a user is an administrator. Existence of the document grants admin privileges.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            }
-          ]
+          "schema": { "type": "object", "properties": { "email": { "type": "string" } } },
+          "description": "Admin user privileges."
         }
       },
       {
@@ -111,16 +113,9 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profile information. Accessible only by the user and admins.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            }
-          ]
+          "description": "User profiles."
         }
       }
-    ],
-    "reasoning": "This Firestore structure is designed for the QR Bistro application, focusing on a balance between security, scalability, and ease of management. The structure is built around several key collections: `tables`, `menu`, `orders`, and `roles_admin`. \n\n**Authorization Independence:** Authorization Independence is primarily achieved through denormalization. For example, the `orders` collection includes the `tableId`, effectively denormalizing the table context into each order. Further, if access to orders needed to be restricted, fields related to that authorization (e.g., an `adminId`) would be denormalized onto the order document. This avoids the need for `get()` calls in security rules to verify the relationship between orders and tables.\n\n**QAPs (Rules are not Filters):** QAPs are supported through structural segregation and explicit role management. Menu items are stored in a single collection (`menu`), as they are considered public data. The admin role is managed through the `roles_admin` collection, enabling secure listing of admin users without filtering based on document content. Orders belonging to a specific table can be securely listed using the `tableId` in the `orders` documents."
+    ]
   }
 }
