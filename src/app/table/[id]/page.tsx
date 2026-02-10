@@ -3,9 +3,9 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { collection, serverTimestamp } from 'firebase/firestore'
-import { useFirestore, addDocumentNonBlocking, useUser, useAuth, initiateAnonymousSignIn } from '@/firebase'
-import { MOCK_MENU, MOCK_CATEGORIES, MOCK_TABLES } from '@/lib/mock-data'
+import { collection, serverTimestamp, query, where } from 'firebase/firestore'
+import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, useUser, useAuth, initiateAnonymousSignIn } from '@/firebase'
+import { MOCK_CATEGORIES, MOCK_TABLES } from '@/lib/mock-data'
 import { MenuItem, OrderItem, OrderStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
@@ -26,11 +26,21 @@ export default function CustomerMenu() {
   const params = useParams()
   const tableId = params?.id as string
   const router = useRouter()
+  
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [cart, setCart] = useState<OrderItem[]>([])
   const [isOrdered, setIsOrdered] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isOrdering, setIsOrdering] = useState(false)
+
+  // Fetch real menu items from Firestore
+  const menuQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, 'menu'), where('available', '==', true))
+  }, [db])
+
+  const { data: menuData, isLoading: menuLoading } = useCollection<MenuItem>(menuQuery)
+  const menuItems = menuData || []
 
   // Ensure customer is signed in (anonymously or otherwise)
   useEffect(() => {
@@ -42,15 +52,12 @@ export default function CustomerMenu() {
   const tableName = MOCK_TABLES.find(t => t.id === tableId)?.name || `Table ${tableId}`
 
   const filteredMenu = useMemo(() => {
-    return MOCK_MENU.filter(item => {
-      // ONLY SHOW AVAILABLE ITEMS
-      if (!item.available) return false
-      
+    return menuItems.filter(item => {
       const matchesCategory = selectedCategory === 'all' || item.categoryId === selectedCategory
       const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase())
       return matchesCategory && matchesSearch
     })
-  }, [selectedCategory, searchQuery])
+  }, [menuItems, selectedCategory, searchQuery])
 
   const addToCart = (item: MenuItem) => {
     setCart(prev => {
@@ -119,7 +126,7 @@ export default function CustomerMenu() {
     }
   }
 
-  if (isUserLoading) {
+  if (isUserLoading || menuLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -208,7 +215,10 @@ export default function CustomerMenu() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 rounded-full"
-                            onClick={() => addToCart(MOCK_MENU.find(m => m.id === item.itemId)!)}
+                            onClick={() => {
+                              const fullItem = menuItems.find(m => m.id === item.itemId);
+                              if (fullItem) addToCart(fullItem);
+                            }}
                           >
                             <Plus className="w-4 h-4" />
                           </Button>
@@ -270,7 +280,7 @@ export default function CustomerMenu() {
         </div>
       </div>
 
-      {/* Available Menu Items Grid */}
+      {/* Live Menu Items Grid */}
       <main className="flex-1 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredMenu.map((item) => (
           <Card key={item.id} className="overflow-hidden border-none shadow-md bg-white group hover:shadow-lg transition-all duration-300">
@@ -305,7 +315,7 @@ export default function CustomerMenu() {
             </CardFooter>
           </Card>
         ))}
-        {filteredMenu.length === 0 && (
+        {filteredMenu.length === 0 && !menuLoading && (
           <div className="col-span-full text-center py-20 bg-white rounded-3xl border-2 border-dashed border-muted">
             <UtensilsCrossed className="w-16 h-16 mx-auto text-muted mb-4 opacity-50" />
             <p className="text-xl font-headline text-muted-foreground">Oops! No items found.</p>
