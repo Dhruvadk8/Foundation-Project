@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -52,4 +51,103 @@
 
 .font-body {
   font-family: 'PT Sans', sans-serif;
+}
+
+/* --- Animated Login Styles --- */
+
+.neon-login-root {
+  min-height: 100vh;
+  background: #0f0f0f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.neon-box {
+  position: relative;
+  width: 360px;
+  height: 480px;
+  background: #1c1c1c;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.neon-box::before,
+.neon-box::after {
+  content: '';
+  position: absolute;
+  width: 360px;
+  height: 480px;
+  background: linear-gradient(45deg, #00f0ff, #ff00ea);
+  animation: rotate-neon 6s linear infinite;
+}
+
+.neon-box::after {
+  animation-delay: -3s;
+}
+
+@keyframes rotate-neon {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.neon-form-inner {
+  position: absolute;
+  inset: 4px;
+  background: #222;
+  border-radius: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+.neon-content {
+  width: 100%;
+  text-align: center;
+}
+
+.neon-input {
+  width: 100%;
+  padding: 12px 15px;
+  margin: 10px 0;
+  background: #333;
+  border: none;
+  outline: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 14px;
+}
+
+.neon-input::placeholder {
+  color: #aaa;
+}
+
+.neon-submit {
+  width: 100%;
+  padding: 12px 15px;
+  margin: 10px 0;
+  background: linear-gradient(90deg, #00f0ff, #ff00ea);
+  cursor: pointer;
+  font-weight: bold;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  transition: 0.3s;
+}
+
+.neon-submit:hover {
+  opacity: 0.8;
+}
+
+.neon-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

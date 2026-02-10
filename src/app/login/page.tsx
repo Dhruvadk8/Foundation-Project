@@ -5,11 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { doc, getDoc } from 'firebase/firestore'
 import { useAuth, useUser, useFirestore, initiateEmailSignIn } from '@/firebase'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { ShieldCheck, Loader2 } from 'lucide-react'
+import { LogIn, Heart, Loader2 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { signOut } from 'firebase/auth'
 
@@ -24,7 +20,6 @@ export default function LoginPage() {
 
   useEffect(() => {
     const checkAdmin = async () => {
-      // If we have a user who is not anonymous and we are in a loading state (from a login attempt)
       if (user && !isUserLoading && !user.isAnonymous) {
         setIsLoading(true)
         try {
@@ -83,66 +78,58 @@ export default function LoginPage() {
 
   if (isUserLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center min-h-screen bg-[#0f0f0f]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#00f0ff]" />
       </div>
     )
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md border-none shadow-xl bg-white/80 backdrop-blur">
-        <CardHeader className="text-center space-y-1">
-          <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <ShieldCheck className="w-8 h-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-headline text-primary">Admin Access Only</CardTitle>
-          <CardDescription>Enter your owner credentials to manage QR Bistro</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleLogin}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Admin Email</Label>
-              <Input 
-                id="email" 
+    <div className="neon-login-root">
+      <div className="neon-box">
+        <div className="neon-form-inner">
+          <div className="neon-content">
+            <h2 className="flex items-center justify-center gap-2 text-2xl font-bold text-white mb-8">
+              <LogIn className="w-6 h-6 text-[#00f0ff]" />
+              Login
+              <Heart className="w-6 h-6 text-[#00f0ff]" />
+            </h2>
+
+            <form onSubmit={handleLogin}>
+              <input 
                 type="email" 
-                placeholder="owner@qrbistro.com" 
+                placeholder="Admin Email" 
+                className="neon-input"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
                 required
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
+              <input 
                 type="password" 
+                placeholder="Password" 
+                className="neon-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
                 required
               />
+              <button 
+                type="submit" 
+                className="neon-submit flex items-center justify-center" 
+                disabled={isLoading}
+              >
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Sign in"}
+              </button>
+            </form>
+
+            <div className="flex justify-between mt-4">
+              <Link href="#" className="text-[#aaa] text-[13px] no-underline hover:text-[#00f0ff]">Forgot Password</Link>
+              <Link href="/signup" className="text-[#aaa] text-[13px] no-underline hover:text-[#00f0ff]">Sign up</Link>
             </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Secure Login"}
-            </Button>
-            <div className="text-sm text-center text-muted-foreground">
-              New owner?{' '}
-              <Link href="/signup" className="text-primary hover:underline font-bold">
-                Create Admin Account
-              </Link>
-            </div>
-            <div className="text-xs text-center text-muted-foreground">
-              Unauthorized access is strictly prohibited and monitored.
-            </div>
-          </CardFooter>
-        </form>
-      </Card>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

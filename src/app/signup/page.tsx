@@ -5,11 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { doc, setDoc } from 'firebase/firestore'
 import { useAuth, useUser, useFirestore, initiateEmailSignUp } from '@/firebase'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { ShieldCheck, Loader2 } from 'lucide-react'
+import { ShieldCheck, Heart, Loader2 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 
 export default function SignupPage() {
@@ -50,7 +46,6 @@ export default function SignupPage() {
 
     setIsLoading(true)
     
-    // We call the non-blocking function and handle the error via .catch
     initiateEmailSignUp(auth, email, password)
       .catch((error: any) => {
         setIsLoading(false)
@@ -72,19 +67,16 @@ export default function SignupPage() {
       })
   }
 
-  // Effect to handle the admin record creation after successful signup
   useEffect(() => {
     if (user && !user.isAnonymous && isLoading) {
       const createAdminRecord = async () => {
         try {
-          // Create the admin role record
           await setDoc(doc(db, 'roles_admin', user.uid), {
             email: user.email,
             createdAt: new Date(),
             role: 'owner'
           })
           
-          // Create the user profile
           await setDoc(doc(db, 'users', user.uid), {
             id: user.uid,
             email: user.email,
@@ -102,7 +94,7 @@ export default function SignupPage() {
           toast({
             variant: "destructive",
             title: "Database Error",
-            description: "Could not create admin profile. Please contact support.",
+            description: "Could not create admin profile.",
           })
         } finally {
           setIsLoading(false)
@@ -114,74 +106,68 @@ export default function SignupPage() {
 
   if (isUserLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex items-center justify-center min-h-screen bg-[#0f0f0f]">
+        <Loader2 className="w-8 h-8 animate-spin text-[#00f0ff]" />
       </div>
     )
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-background p-4">
-      <Card className="w-full max-w-md border-none shadow-xl bg-white/80 backdrop-blur">
-        <CardHeader className="text-center space-y-1">
-          <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <ShieldCheck className="w-8 h-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-headline text-primary">Admin Registration</CardTitle>
-          <CardDescription>Create your restaurant owner account</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSignup}>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
+    <div className="neon-login-root">
+      <div className="neon-box">
+        <div className="neon-form-inner">
+          <div className="neon-content">
+            <h2 className="flex items-center justify-center gap-2 text-2xl font-bold text-white mb-8">
+              <ShieldCheck className="w-6 h-6 text-[#ff00ea]" />
+              Sign Up
+              <Heart className="w-6 h-6 text-[#ff00ea]" />
+            </h2>
+
+            <form onSubmit={handleSignup}>
+              <input 
                 type="email" 
-                placeholder="chef@qrbistro.com" 
+                placeholder="Email Address" 
+                className="neon-input"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={isLoading}
                 required
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input 
-                id="password" 
+              <input 
                 type="password" 
+                placeholder="Password" 
+                className="neon-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
                 required
               />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm Password</Label>
-              <Input 
-                id="confirm-password" 
+              <input 
                 type="password" 
+                placeholder="Confirm Password" 
+                className="neon-input"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={isLoading}
                 required
               />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col space-y-4">
-            <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up as Owner"}
-            </Button>
-            <div className="text-sm text-center text-muted-foreground">
-              Already have an account?{' '}
-              <Link href="/login" className="text-primary hover:underline font-bold">
-                Sign In
+              <button 
+                type="submit" 
+                className="neon-submit flex items-center justify-center" 
+                disabled={isLoading}
+              >
+                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Register Owner"}
+              </button>
+            </form>
+
+            <div className="flex justify-center mt-4">
+              <Link href="/login" className="text-[#aaa] text-[13px] no-underline hover:text-[#ff00ea]">
+                Already have an account? Sign in
               </Link>
             </div>
-          </CardFooter>
-        </form>
-      </Card>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
