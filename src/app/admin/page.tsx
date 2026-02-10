@@ -1,0 +1,208 @@
+
+"use client"
+
+import { useState, useEffect } from 'react'
+import { collection, query, getDocs, onSnapshot, orderBy, updateDoc, doc } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
+import { Order, MenuItem, OrderStatus } from '@/lib/types'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { format } from 'date-fns'
+
+export default function AdminDashboard() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [activeTab, setActiveTab] = useState('orders')
+
+  useEffect(() => {
+    const q = query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const orderList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[]
+      setOrders(orderList)
+    })
+    return () => unsubscribe()
+  }, [])
+
+  const totalRevenue = orders.reduce((sum, order) => sum + (order.totalPrice || 0), 0)
+  const pendingOrders = orders.filter(o => o.status === 'Pending').length
+  const completedToday = orders.filter(o => o.status === 'Served').length
+
+  return (
+    <div className="flex h-screen bg-background">
+      {/* Sidebar */}
+      <aside className="w-64 bg-white border-r flex flex-col hidden lg:flex">
+        <div className="p-6 border-b">
+          <h2 className="text-2xl font-headline text-primary">QR Bistro Admin</h2>
+        </div>
+        <nav className="flex-1 p-4 space-y-2">
+          <Button variant="ghost" className="w-full justify-start text-primary bg-primary/5">
+            <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+          </Button>
+          <Button variant="ghost" className="w-full justify-start">
+            <ShoppingBag className="w-4 h-4 mr-2" /> Orders
+          </Button>
+          <Button variant="ghost" className="w-full justify-start">
+            <Utensils className="w-4 h-4 mr-2" /> Menu Items
+          </Button>
+          <Button variant="ghost" className="w-full justify-start">
+            <Users className="w-4 h-4 mr-2" /> Tables
+          </Button>
+          <div className="pt-4 mt-4 border-t">
+            <Button variant="ghost" className="w-full justify-start">
+              <Settings className="w-4 h-4 mr-2" /> Settings
+            </Button>
+          </div>
+        </nav>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-auto flex flex-col">
+        <header className="h-16 bg-white border-b px-8 flex items-center justify-between sticky top-0 z-10">
+          <h1 className="text-xl font-headline">Overview</h1>
+          <div className="flex items-center space-x-4">
+            <Badge className="bg-green-100 text-green-700 border-green-200">Online</Badge>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
+              AM
+            </div>
+          </div>
+        </header>
+
+        <div className="p-8 space-y-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Card className="border-none shadow-md">
+              <CardContent className="p-6 flex items-center space-x-4">
+                <div className="p-3 bg-primary/10 rounded-xl">
+                  <DollarSign className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Revenue</p>
+                  <p className="text-2xl font-bold">${totalRevenue.toFixed(2)}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md">
+              <CardContent className="p-6 flex items-center space-x-4">
+                <div className="p-3 bg-orange-100 rounded-xl">
+                  <ShoppingBag className="w-6 h-6 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">New Orders</p>
+                  <p className="text-2xl font-bold">{pendingOrders}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md">
+              <CardContent className="p-6 flex items-center space-x-4">
+                <div className="p-3 bg-green-100 rounded-xl">
+                  <TrendingUp className="w-6 h-6 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Completed</p>
+                  <p className="text-2xl font-bold">{completedToday}</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-none shadow-md">
+              <CardContent className="p-6 flex items-center space-x-4">
+                <div className="p-3 bg-blue-100 rounded-xl">
+                  <Users className="w-6 h-6 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Active Tables</p>
+                  <p className="text-2xl font-bold">8/12</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Tabs defaultValue="orders" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <TabsList className="bg-white p-1 border">
+                <TabsTrigger value="orders">All Orders</TabsTrigger>
+                <TabsTrigger value="menu">Menu Management</TabsTrigger>
+              </TabsList>
+              <div className="flex items-center space-x-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Search ID..." className="pl-10 h-9 w-64 bg-white" />
+                </div>
+                <Button variant="outline" size="sm">
+                  <Filter className="w-4 h-4 mr-2" /> Filter
+                </Button>
+              </div>
+            </div>
+
+            <TabsContent value="orders">
+              <Card className="border-none shadow-md bg-white">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>Order ID</TableHead>
+                      <TableHead>Table</TableHead>
+                      <TableHead>Items</TableHead>
+                      <TableHead>Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Time</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="font-mono text-xs text-muted-foreground">#{order.id.substring(0, 8)}</TableCell>
+                        <TableCell className="font-bold">Table {order.tableId}</TableCell>
+                        <TableCell>
+                          <span className="text-sm">
+                            {order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
+                          </span>
+                        </TableCell>
+                        <TableCell className="font-bold text-primary">${order.totalPrice.toFixed(2)}</TableCell>
+                        <TableCell>
+                          <Badge className={`
+                            ${order.status === 'Pending' ? 'bg-orange-100 text-orange-700 border-orange-200' : ''}
+                            ${order.status === 'Preparing' ? 'bg-red-100 text-red-700 border-red-200' : ''}
+                            ${order.status === 'Ready' ? 'bg-green-100 text-green-700 border-green-200' : ''}
+                            ${order.status === 'Served' ? 'bg-slate-100 text-slate-700 border-slate-200' : ''}
+                          `}>
+                            {order.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Now'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" className="text-primary font-bold">View</Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {orders.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
+                          No orders recorded yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="menu">
+              <Card className="p-12 text-center border-dashed border-2 bg-white">
+                <Utensils className="w-16 h-16 mx-auto text-muted-foreground opacity-20 mb-4" />
+                <h3 className="text-lg font-headline">Menu Management Module</h3>
+                <p className="text-muted-foreground mb-6">Manage categories and food items across all branches.</p>
+                <Button className="bg-primary hover:bg-primary/90">Add New Item</Button>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+    </div>
+  )
+}

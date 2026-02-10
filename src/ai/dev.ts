@@ -1,1 +1,5 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/summarize-order-details.ts';
+import '@/ai/flows/generate-audible-notification-trigger.ts';
