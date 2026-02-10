@@ -53,6 +53,19 @@
   font-family: 'PT Sans', sans-serif;
 }
 
+/* --- Animated Mesh Gradient --- */
+@keyframes mesh-gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-mesh {
+  background: linear-gradient(-45deg, #FFF3E0, #FFE0B2, #FFCC80, #FFB74D);
+  background-size: 400% 400%;
+  animation: mesh-gradient 15s ease infinite;
+}
+
 /* --- Animated Login Styles --- */
 
 .neon-login-root {

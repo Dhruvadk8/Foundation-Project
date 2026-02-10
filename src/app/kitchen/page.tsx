@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef } from 'react'
@@ -15,6 +14,7 @@ import { toast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { generateAudibleNotificationTrigger } from '@/ai/flows/generate-audible-notification-trigger'
 import { signOut } from 'firebase/auth'
+import { Separator } from '@/components/ui/separator'
 
 export default function KitchenDashboard() {
   const db = useFirestore()
@@ -124,8 +124,8 @@ export default function KitchenDashboard() {
   if (!user) return null
 
   return (
-    <div className="flex flex-col h-screen bg-[#FFF3E0]">
-      <header className="bg-white border-b p-4 flex items-center justify-between shadow-sm">
+    <div className="flex flex-col h-screen animate-mesh overflow-hidden">
+      <header className="bg-white/80 backdrop-blur border-b p-4 flex items-center justify-between shadow-sm sticky top-0 z-10">
         <div className="flex items-center space-x-3">
           <div className="bg-primary/10 p-2 rounded-full">
             <ChefHat className="w-6 h-6 text-primary" />
@@ -133,7 +133,7 @@ export default function KitchenDashboard() {
           <h1 className="text-2xl font-headline text-primary">Kitchen Dashboard</h1>
         </div>
         <div className="flex items-center space-x-4">
-          <Badge variant="outline" className="border-secondary text-secondary-foreground flex items-center gap-2 hidden sm:flex">
+          <Badge variant="outline" className="border-secondary text-secondary-foreground bg-white/50 flex items-center gap-2 hidden sm:flex">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
             Live System
           </Badge>
@@ -164,11 +164,11 @@ export default function KitchenDashboard() {
               {orders.map((order) => (
                 <Card 
                   key={order.id} 
-                  className={`flex flex-col border-2 transition-all duration-300 ${
-                    order.status === 'Pending' ? 'border-primary animate-in zoom-in-95' : 'border-border'
+                  className={`flex flex-col border-2 transition-all duration-300 backdrop-blur bg-white/90 ${
+                    order.status === 'Pending' ? 'border-primary animate-in zoom-in-95 shadow-lg' : 'border-white/50 shadow-sm'
                   }`}
                 >
-                  <CardHeader className="pb-3 border-b flex flex-row items-center justify-between bg-white">
+                  <CardHeader className="pb-3 border-b flex flex-row items-center justify-between bg-white/50">
                     <div>
                       <CardTitle className="font-headline text-lg">Table {order.tableId}</CardTitle>
                       <p className="text-xs text-muted-foreground">
@@ -185,7 +185,7 @@ export default function KitchenDashboard() {
                       {order.status}
                     </Badge>
                   </CardHeader>
-                  <CardContent className="flex-1 p-4 bg-muted/20">
+                  <CardContent className="flex-1 p-4 bg-muted/10">
                     <div className="space-y-3">
                       {order.items.map((item, idx) => (
                         <div key={idx} className="flex flex-col">
@@ -203,14 +203,14 @@ export default function KitchenDashboard() {
                         </div>
                       ))}
                       {order.summary && (
-                        <div className="mt-4 p-3 bg-white/50 rounded-lg border border-primary/10">
+                        <div className="mt-4 p-3 bg-white/80 rounded-lg border border-primary/10">
                           <p className="text-xs font-bold text-primary mb-1 uppercase tracking-wider">Chef's Summary</p>
                           <p className="text-sm text-foreground italic">"{order.summary}"</p>
                         </div>
                       )}
                     </div>
                   </CardContent>
-                  <CardFooter className="p-3 bg-white border-t gap-2">
+                  <CardFooter className="p-3 bg-white/50 border-t gap-2">
                     {order.status === 'Pending' && (
                       <Button 
                         className="w-full bg-primary hover:bg-primary/90"
@@ -246,5 +246,3 @@ export default function KitchenDashboard() {
     </div>
   )
 }
-
-import { Separator } from '@/components/ui/separator'

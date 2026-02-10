@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState } from 'react'
@@ -153,7 +152,7 @@ export default function AdminDashboard() {
         return (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card className="border-none shadow-md">
+              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-primary/10 rounded-xl">
                     <DollarSign className="w-6 h-6 text-primary" />
@@ -164,7 +163,7 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-md">
+              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-orange-100 rounded-xl">
                     <ShoppingBag className="w-6 h-6 text-orange-600" />
@@ -175,7 +174,7 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-md">
+              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-red-100 rounded-xl">
                     <Utensils className="w-6 h-6 text-red-600" />
@@ -186,7 +185,7 @@ export default function AdminDashboard() {
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-md">
+              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-green-100 rounded-xl">
                     <TrendingUp className="w-6 h-6 text-green-600" />
@@ -200,7 +199,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <Card className="border-none shadow-md bg-white">
+              <Card className="border-none shadow-md bg-white/90 backdrop-blur">
                 <CardHeader>
                   <CardTitle className="font-headline text-lg">Kitchen Status</CardTitle>
                   <CardDescription>Currently being prepared</CardDescription>
@@ -225,15 +224,15 @@ export default function AdminDashboard() {
                 </CardContent>
               </Card>
 
-              <Card className="border-none shadow-md bg-white">
+              <Card className="border-none shadow-md bg-white/90 backdrop-blur">
                 <CardHeader>
                   <CardTitle className="font-headline text-lg">Quick Actions</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4">
-                  <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={() => setActiveView('menu')}>
+                  <Button variant="outline" className="h-20 flex flex-col gap-2 bg-white/50" onClick={() => setActiveView('menu')}>
                     <Plus className="w-6 h-6" /> Add Menu Item
                   </Button>
-                  <Button variant="outline" className="h-20 flex flex-col gap-2" onClick={() => setActiveView('qr')}>
+                  <Button variant="outline" className="h-20 flex flex-col gap-2 bg-white/50" onClick={() => setActiveView('qr')}>
                     <QrCode className="w-6 h-6" /> Print QR Codes
                   </Button>
                 </CardContent>
@@ -248,7 +247,7 @@ export default function AdminDashboard() {
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-headline">Order History</h2>
             </div>
-            <Card className="border-none shadow-md bg-white">
+            <Card className="border-none shadow-md bg-white/95 backdrop-blur">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -303,7 +302,7 @@ export default function AdminDashboard() {
             <h2 className="text-2xl font-headline">QR Management</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {MOCK_TABLES.map((table) => (
-                <Card key={table.id} className="border-none shadow-md bg-white text-center">
+                <Card key={table.id} className="border-none shadow-md bg-white/95 backdrop-blur text-center">
                   <CardHeader>
                     <CardTitle className="font-headline">{table.name}</CardTitle>
                   </CardHeader>
@@ -383,7 +382,7 @@ export default function AdminDashboard() {
               </Dialog>
             </div>
             
-            <Card className="border-none shadow-md bg-white">
+            <Card className="border-none shadow-md bg-white/95 backdrop-blur">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -433,9 +432,9 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-screen animate-mesh overflow-hidden">
       {/* Sidebar */}
-      <aside className="w-64 bg-white border-r flex flex-col hidden lg:flex shadow-sm">
+      <aside className="w-64 bg-white/90 backdrop-blur border-r flex flex-col hidden lg:flex shadow-sm">
         <div className="p-6 border-b flex items-center gap-2">
           <Utensils className="w-8 h-8 text-primary" />
           <h2 className="text-2xl font-headline text-primary">QR Bistro</h2>
@@ -464,7 +463,7 @@ export default function AdminDashboard() {
 
       {/* Main Content */}
       <main className="flex-1 overflow-auto flex flex-col">
-        <header className="h-16 bg-white border-b px-8 flex items-center justify-between sticky top-0 z-10">
+        <header className="h-16 bg-white/80 backdrop-blur border-b px-8 flex items-center justify-between sticky top-0 z-10">
           <h1 className="text-xl font-headline capitalize">{activeView}</h1>
           <div className="flex items-center space-x-4">
             <div className="text-right hidden sm:block">
