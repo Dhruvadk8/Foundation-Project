@@ -1,10 +1,10 @@
 
 "use client"
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { collection, addDoc, serverTimestamp, query, where, getDocs } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { collection, serverTimestamp } from 'firebase/firestore'
+import { useFirestore, addDocumentNonBlocking } from '@/firebase'
 import { MOCK_MENU, MOCK_CATEGORIES, MOCK_TABLES } from '@/lib/mock-data'
 import { MenuItem, OrderItem, OrderStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
@@ -20,6 +20,7 @@ import Image from 'next/image'
 import { summarizeOrderDetails } from '@/ai/flows/summarize-order-details'
 
 export default function CustomerMenu() {
+  const db = useFirestore()
   const { id: tableId } = useParams()
   const router = useRouter()
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -77,7 +78,7 @@ export default function CustomerMenu() {
       
       const { summary } = await summarizeOrderDetails({ items: orderItemsForAI })
 
-      await addDoc(collection(db, 'orders'), {
+      addDocumentNonBlocking(collection(db, 'orders'), {
         tableId,
         items: cart,
         totalPrice: cartTotal,

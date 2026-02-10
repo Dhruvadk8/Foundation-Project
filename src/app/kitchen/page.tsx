@@ -2,45 +2,40 @@
 "use client"
 
 import { useState, useEffect, useRef } from 'react'
-import { collection, query, onSnapshot, orderBy, doc, updateDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { collection, query, orderBy, doc } from 'firebase/firestore'
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'
 import { Order, OrderStatus } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ChefHat, Clock, CheckCircle, Flame, BellRing } from 'lucide-react'
+import { ChefHat, Clock, CheckCircle, Flame, BellRing, Loader2 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { generateAudibleNotificationTrigger } from '@/ai/flows/generate-audible-notification-trigger'
 
 export default function KitchenDashboard() {
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
+  const db = useFirestore()
+  const ordersQuery = useMemoFirebase(() => {
+    return query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
+  }, [db])
+
+  const { data: orderList, isLoading: loading } = useCollection<Order>(ordersQuery)
+  const orders = orderList || []
+  
   const lastOrderCountRef = useRef(0)
   const audioContextRef = useRef<AudioContext | null>(null)
 
   useEffect(() => {
-    const q = query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
-    const unsubscribe = onSnapshot(q, async (snapshot) => {
-      const orderList: Order[] = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })) as Order[]
-      
-      setOrders(orderList)
-      setLoading(false)
-
-      // Check if new orders arrived and if we should play a sound
-      const newOrdersCount = snapshot.docs.length
-      if (newOrdersCount > lastOrderCountRef.current && lastOrderCountRef.current !== 0) {
+    if (orders.length > lastOrderCountRef.current && lastOrderCountRef.current !== 0) {
+      const handleNewOrder = async () => {
         const now = new Date()
         const timeOfDay = format(now, 'h:mm a')
         const dayOfWeek = format(now, 'EEEE')
         
         try {
           const { triggerNotification, reason } = await generateAudibleNotificationTrigger({
-            orderQueueLength: orderList.filter(o => o.status === 'Pending').length,
+            orderQueueLength: orders.filter(o => o.status === 'Pending').length,
             timeOfDay,
             dayOfWeek
           })
@@ -56,11 +51,10 @@ export default function KitchenDashboard() {
           console.error("Notification decision error", e)
         }
       }
-      lastOrderCountRef.current = newOrdersCount
-    })
-
-    return () => unsubscribe()
-  }, [])
+      handleNewOrder()
+    }
+    lastOrderCountRef.current = orders.length
+  }, [orders])
 
   const playNotificationSound = () => {
     try {
@@ -84,20 +78,12 @@ export default function KitchenDashboard() {
   }
 
   const updateStatus = async (orderId: string, newStatus: OrderStatus) => {
-    try {
-      const orderRef = doc(db, 'orders', orderId)
-      await updateDoc(orderRef, { status: newStatus })
-      toast({
-        title: "Status Updated",
-        description: `Order set to ${newStatus}`,
-      })
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Update Failed",
-        description: "Could not update order status.",
-      })
-    }
+    const orderRef = doc(db, 'orders', orderId)
+    updateDocumentNonBlocking(orderRef, { status: newStatus })
+    toast({
+      title: "Status Updated",
+      description: `Order set to ${newStatus}`,
+    })
   }
 
   const getStatusIcon = (status: OrderStatus) => {
@@ -131,90 +117,96 @@ export default function KitchenDashboard() {
 
       <main className="flex-1 p-6 overflow-hidden">
         <ScrollArea className="h-full">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {orders.length === 0 && !loading && (
-              <div className="col-span-full flex flex-col items-center justify-center py-20 text-muted-foreground">
-                <ChefHat className="w-16 h-16 opacity-20 mb-4" />
-                <p className="text-lg">No active orders right now.</p>
-              </div>
-            )}
-            {orders.map((order) => (
-              <Card 
-                key={order.id} 
-                className={`flex flex-col border-2 transition-all duration-300 ${
-                  order.status === 'Pending' ? 'border-primary animate-in zoom-in-95' : 'border-border'
-                }`}
-              >
-                <CardHeader className="pb-3 border-b flex flex-row items-center justify-between bg-white">
-                  <div>
-                    <CardTitle className="font-headline text-lg">Table {order.tableId}</CardTitle>
-                    <p className="text-xs text-muted-foreground">
-                      {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'h:mm a') : 'Just now'}
-                    </p>
-                  </div>
-                  <Badge className={`
-                    ${order.status === 'Pending' ? 'bg-orange-100 text-orange-700' : ''}
-                    ${order.status === 'Preparing' ? 'bg-red-100 text-red-700' : ''}
-                    ${order.status === 'Ready' ? 'bg-green-100 text-green-700' : ''}
-                    flex items-center gap-1
-                  `}>
-                    {getStatusIcon(order.status)}
-                    {order.status}
-                  </Badge>
-                </CardHeader>
-                <CardContent className="flex-1 p-4 bg-muted/20">
-                  <div className="space-y-3">
-                    {order.items.map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-start">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-lg text-primary">{item.quantity}x</span>
-                          <span className="font-medium text-foreground">{item.name}</span>
+          {loading ? (
+            <div className="flex items-center justify-center h-full">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {orders.length === 0 && (
+                <div className="col-span-full flex flex-col items-center justify-center py-20 text-muted-foreground">
+                  <ChefHat className="w-16 h-16 opacity-20 mb-4" />
+                  <p className="text-lg">No active orders right now.</p>
+                </div>
+              )}
+              {orders.map((order) => (
+                <Card 
+                  key={order.id} 
+                  className={`flex flex-col border-2 transition-all duration-300 ${
+                    order.status === 'Pending' ? 'border-primary animate-in zoom-in-95' : 'border-border'
+                  }`}
+                >
+                  <CardHeader className="pb-3 border-b flex flex-row items-center justify-between bg-white">
+                    <div>
+                      <CardTitle className="font-headline text-lg">Table {order.tableId}</CardTitle>
+                      <p className="text-xs text-muted-foreground">
+                        {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'h:mm a') : 'Just now'}
+                      </p>
+                    </div>
+                    <Badge className={`
+                      ${order.status === 'Pending' ? 'bg-orange-100 text-orange-700' : ''}
+                      ${order.status === 'Preparing' ? 'bg-red-100 text-red-700' : ''}
+                      ${order.status === 'Ready' ? 'bg-green-100 text-green-700' : ''}
+                      flex items-center gap-1
+                    `}>
+                      {getStatusIcon(order.status)}
+                      {order.status}
+                    </Badge>
+                  </CardHeader>
+                  <CardContent className="flex-1 p-4 bg-muted/20">
+                    <div className="space-y-3">
+                      {order.items.map((item, idx) => (
+                        <div key={idx} className="flex justify-between items-start">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-lg text-primary">{item.quantity}x</span>
+                            <span className="font-medium text-foreground">{item.name}</span>
+                          </div>
+                          {item.specialRequests && (
+                            <p className="text-xs text-destructive italic mt-1 block w-full">
+                              Note: {item.specialRequests}
+                            </p>
+                          )}
                         </div>
-                        {item.specialRequests && (
-                          <p className="text-xs text-destructive italic mt-1 block w-full">
-                            Note: {item.specialRequests}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                    {order.summary && (
-                      <div className="mt-4 p-3 bg-white/50 rounded-lg border border-primary/10">
-                        <p className="text-xs font-bold text-primary mb-1 uppercase tracking-wider">Chef's Summary</p>
-                        <p className="text-sm text-foreground italic">"{order.summary}"</p>
-                      </div>
+                      ))}
+                      {order.summary && (
+                        <div className="mt-4 p-3 bg-white/50 rounded-lg border border-primary/10">
+                          <p className="text-xs font-bold text-primary mb-1 uppercase tracking-wider">Chef's Summary</p>
+                          <p className="text-sm text-foreground italic">"{order.summary}"</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                  <CardFooter className="p-3 bg-white border-t gap-2">
+                    {order.status === 'Pending' && (
+                      <Button 
+                        className="w-full bg-primary hover:bg-primary/90"
+                        onClick={() => updateStatus(order.id, 'Preparing')}
+                      >
+                        Start Cooking
+                      </Button>
                     )}
-                  </div>
-                </CardContent>
-                <CardFooter className="p-3 bg-white border-t gap-2">
-                  {order.status === 'Pending' && (
-                    <Button 
-                      className="w-full bg-primary hover:bg-primary/90"
-                      onClick={() => updateStatus(order.id, 'Preparing')}
-                    >
-                      Start Cooking
-                    </Button>
-                  )}
-                  {order.status === 'Preparing' && (
-                    <Button 
-                      className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                      onClick={() => updateStatus(order.id, 'Ready')}
-                    >
-                      Order Ready
-                    </Button>
-                  )}
-                  {order.status === 'Ready' && (
-                    <Button 
-                      variant="outline"
-                      className="w-full border-green-500 text-green-600 hover:bg-green-50"
-                      onClick={() => updateStatus(order.id, 'Served')}
-                    >
-                      Served
-                    </Button>
-                  )}
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+                    {order.status === 'Preparing' && (
+                      <Button 
+                        className="w-full bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                        onClick={() => updateStatus(order.id, 'Ready')}
+                      >
+                        Order Ready
+                      </Button>
+                    )}
+                    {order.status === 'Ready' && (
+                      <Button 
+                        variant="outline"
+                        className="w-full border-green-500 text-green-600 hover:bg-green-50"
+                        onClick={() => updateStatus(order.id, 'Served')}
+                      >
+                        Served
+                      </Button>
+                    )}
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          )}
         </ScrollArea>
       </main>
     </div>

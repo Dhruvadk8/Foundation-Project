@@ -1,31 +1,27 @@
 
 "use client"
 
-import { useState, useEffect } from 'react'
-import { collection, query, getDocs, onSnapshot, orderBy, updateDoc, doc } from 'firebase/firestore'
-import { db } from '@/lib/firebase'
+import { useState, useMemo } from 'react'
+import { collection, query, orderBy, doc } from 'firebase/firestore'
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase'
 import { Order, MenuItem, OrderStatus } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { format } from 'date-fns'
 
 export default function AdminDashboard() {
-  const [orders, setOrders] = useState<Order[]>([])
-  const [activeTab, setActiveTab] = useState('orders')
-
-  useEffect(() => {
-    const q = query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const orderList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[]
-      setOrders(orderList)
-    })
-    return () => unsubscribe()
-  }, [])
+  const db = useFirestore()
+  const ordersQuery = useMemoFirebase(() => {
+    return query(collection(db, 'orders'), orderBy('timestamp', 'desc'))
+  }, [db])
+  
+  const { data: ordersData, isLoading } = useCollection<Order>(ordersQuery)
+  const orders = ordersData || []
 
   const totalRevenue = orders.reduce((sum, order) => sum + (order.totalPrice || 0), 0)
   const pendingOrders = orders.filter(o => o.status === 'Pending').length
@@ -139,56 +135,62 @@ export default function AdminDashboard() {
 
             <TabsContent value="orders">
               <Card className="border-none shadow-md bg-white">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>Order ID</TableHead>
-                      <TableHead>Table</TableHead>
-                      <TableHead>Items</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Time</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {orders.map((order) => (
-                      <TableRow key={order.id}>
-                        <TableCell className="font-mono text-xs text-muted-foreground">#{order.id.substring(0, 8)}</TableCell>
-                        <TableCell className="font-bold">Table {order.tableId}</TableCell>
-                        <TableCell>
-                          <span className="text-sm">
-                            {order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
-                          </span>
-                        </TableCell>
-                        <TableCell className="font-bold text-primary">${order.totalPrice.toFixed(2)}</TableCell>
-                        <TableCell>
-                          <Badge className={`
-                            ${order.status === 'Pending' ? 'bg-orange-100 text-orange-700 border-orange-200' : ''}
-                            ${order.status === 'Preparing' ? 'bg-red-100 text-red-700 border-red-200' : ''}
-                            ${order.status === 'Ready' ? 'bg-green-100 text-green-700 border-green-200' : ''}
-                            ${order.status === 'Served' ? 'bg-slate-100 text-slate-700 border-slate-200' : ''}
-                          `}>
-                            {order.status}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Now'}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="sm" className="text-primary font-bold">View</Button>
-                        </TableCell>
+                {isLoading ? (
+                  <div className="p-12 flex justify-center">
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                  </div>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Order ID</TableHead>
+                        <TableHead>Table</TableHead>
+                        <TableHead>Items</TableHead>
+                        <TableHead>Total</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Time</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
-                    ))}
-                    {orders.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
-                          No orders recorded yet.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {orders.map((order) => (
+                        <TableRow key={order.id}>
+                          <TableCell className="font-mono text-xs text-muted-foreground">#{order.id.substring(0, 8)}</TableCell>
+                          <TableCell className="font-bold">Table {order.tableId}</TableCell>
+                          <TableCell>
+                            <span className="text-sm">
+                              {order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
+                            </span>
+                          </TableCell>
+                          <TableCell className="font-bold text-primary">${order.totalPrice.toFixed(2)}</TableCell>
+                          <TableCell>
+                            <Badge className={`
+                              ${order.status === 'Pending' ? 'bg-orange-100 text-orange-700 border-orange-200' : ''}
+                              ${order.status === 'Preparing' ? 'bg-red-100 text-red-700 border-red-200' : ''}
+                              ${order.status === 'Ready' ? 'bg-green-100 text-green-700 border-green-200' : ''}
+                              ${order.status === 'Served' ? 'bg-slate-100 text-slate-700 border-slate-200' : ''}
+                            `}>
+                              {order.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Now'}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="ghost" size="sm" className="text-primary font-bold">View</Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {orders.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
+                            No orders recorded yet.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                )}
               </Card>
             </TabsContent>
 
