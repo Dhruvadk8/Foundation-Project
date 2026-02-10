@@ -4,19 +4,21 @@
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { collection, query, orderBy, doc } from 'firebase/firestore'
-import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser } from '@/firebase'
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, useUser, useAuth } from '@/firebase'
 import { Order, OrderStatus } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ChefHat, Clock, CheckCircle, Flame, BellRing, Loader2 } from 'lucide-react'
+import { ChefHat, Clock, CheckCircle, Flame, BellRing, Loader2, LogOut } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
 import { generateAudibleNotificationTrigger } from '@/ai/flows/generate-audible-notification-trigger'
+import { signOut } from 'firebase/auth'
 
 export default function KitchenDashboard() {
   const db = useFirestore()
+  const auth = useAuth()
   const router = useRouter()
   const { user, isUserLoading } = useUser()
 
@@ -97,6 +99,11 @@ export default function KitchenDashboard() {
     })
   }
 
+  const handleSignOut = async () => {
+    await signOut(auth)
+    router.push('/')
+  }
+
   const getStatusIcon = (status: OrderStatus) => {
     switch (status) {
       case 'Pending': return <Clock className="w-4 h-4 text-orange-500" />
@@ -126,12 +133,16 @@ export default function KitchenDashboard() {
           <h1 className="text-2xl font-headline text-primary">Kitchen Dashboard</h1>
         </div>
         <div className="flex items-center space-x-4">
-          <Badge variant="outline" className="border-secondary text-secondary-foreground flex items-center gap-2">
+          <Badge variant="outline" className="border-secondary text-secondary-foreground flex items-center gap-2 hidden sm:flex">
             <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
             Live System
           </Badge>
           <Button variant="ghost" size="icon" onClick={playNotificationSound}>
             <BellRing className="w-5 h-5 text-muted-foreground" />
+          </Button>
+          <Separator orientation="vertical" className="h-6" />
+          <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={handleSignOut}>
+            <LogOut className="w-4 h-4" /> <span className="hidden sm:inline">Log Out</span>
           </Button>
         </div>
       </header>
@@ -177,13 +188,15 @@ export default function KitchenDashboard() {
                   <CardContent className="flex-1 p-4 bg-muted/20">
                     <div className="space-y-3">
                       {order.items.map((item, idx) => (
-                        <div key={idx} className="flex justify-between items-start">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-lg text-primary">{item.quantity}x</span>
-                            <span className="font-medium text-foreground">{item.name}</span>
+                        <div key={idx} className="flex flex-col">
+                          <div className="flex justify-between items-start">
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-lg text-primary">{item.quantity}x</span>
+                              <span className="font-medium text-foreground">{item.name}</span>
+                            </div>
                           </div>
                           {item.specialRequests && (
-                            <p className="text-xs text-destructive italic mt-1 block w-full">
+                            <p className="text-xs text-destructive italic mt-1 bg-red-50 p-1 rounded">
                               Note: {item.specialRequests}
                             </p>
                           )}
@@ -233,3 +246,5 @@ export default function KitchenDashboard() {
     </div>
   )
 }
+
+import { Separator } from '@/components/ui/separator'

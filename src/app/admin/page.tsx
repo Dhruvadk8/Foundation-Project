@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { collection, query, orderBy, doc, getDoc, serverTimestamp } from 'firebase/firestore'
 import { useFirestore, useCollection, useMemoFirebase, useUser, useAuth, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { Order, MenuItem } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
@@ -21,6 +21,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { signOut } from 'firebase/auth'
 import { cn } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
+import { Separator } from '@/components/ui/separator'
 
 type AdminView = 'dashboard' | 'orders' | 'qr' | 'menu'
 
@@ -128,6 +129,11 @@ export default function AdminDashboard() {
       return `${window.location.protocol}//${window.location.host}`
     }
     return ''
+  }
+
+  const handleSignOut = async () => {
+    await signOut(auth)
+    router.push('/')
   }
 
   const BackToDashboardButton = () => (
@@ -308,11 +314,15 @@ export default function AdminDashboard() {
                     <p className="text-xs text-muted-foreground break-all px-4 mb-4">
                       {getBaseUrl()}/table/{table.id}
                     </p>
-                    <div className="flex gap-2 w-full">
-                      <Button variant="outline" size="sm" className="flex-1 gap-2"><Download className="w-4 h-4" /> Save</Button>
-                      <Button variant="outline" size="sm" className="flex-1 gap-2"><Printer className="w-4 h-4" /> Print</Button>
-                    </div>
                   </CardContent>
+                  <CardFooter className="flex justify-center gap-2 border-t pt-4">
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Download className="w-4 h-4" /> Download
+                    </Button>
+                    <Button variant="outline" size="sm" className="gap-2">
+                      <Printer className="w-4 h-4" /> Print
+                    </Button>
+                  </CardFooter>
                 </Card>
               ))}
             </div>
@@ -446,7 +456,7 @@ export default function AdminDashboard() {
         </nav>
         <div className="p-4 border-t space-y-2">
           <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground"><Settings className="w-4 h-4" /> Settings</Button>
-          <Button variant="ghost" className="w-full justify-start gap-2 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => signOut(auth)}>
+          <Button variant="ghost" className="w-full justify-start gap-2 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={handleSignOut}>
             <LogOut className="w-4 h-4" /> Log Out
           </Button>
         </div>
@@ -457,13 +467,16 @@ export default function AdminDashboard() {
         <header className="h-16 bg-white border-b px-8 flex items-center justify-between sticky top-0 z-10">
           <h1 className="text-xl font-headline capitalize">{activeView}</h1>
           <div className="flex items-center space-x-4">
-            <div className="text-right">
+            <div className="text-right hidden sm:block">
               <p className="text-xs font-bold text-foreground">{user.email?.split('@')[0]}</p>
               <p className="text-[10px] text-muted-foreground uppercase">Administrator</p>
             </div>
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shadow-md border-2 border-white">
               {user.email?.substring(0, 2).toUpperCase()}
             </div>
+            <Button variant="ghost" size="icon" className="lg:hidden text-red-500" onClick={handleSignOut}>
+              <LogOut className="w-5 h-5" />
+            </Button>
           </div>
         </header>
 
