@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from 'react'
@@ -9,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit, ChevronLeft, Home, ChefHat } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit, ChevronLeft, Home, ChefHat, CheckCircle2, Clock } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -97,6 +98,7 @@ export default function AdminDashboard() {
   const totalRevenue = orders.reduce((sum, order) => sum + (order.totalPrice || 0), 0)
   const pendingOrders = orders.filter(o => o.status === 'Pending').length
   const preparingOrders = orders.filter(o => o.status === 'Preparing').length
+  const readyOrders = orders.filter(o => o.status === 'Ready').length
   const completedToday = orders.filter(o => o.status === 'Served').length
 
   const handleAddItem = () => {
@@ -109,7 +111,7 @@ export default function AdminDashboard() {
     addDocumentNonBlocking(collection(db, 'menu'), {
       ...newItem,
       price: parseFloat(newItem.price),
-      image: `https://picsum.photos/seed/${newItem.name}/600/400`, // Default placeholder
+      image: `https://picsum.photos/seed/${newItem.name}/600/400`,
       createdAt: serverTimestamp()
     })
     
@@ -166,29 +168,29 @@ export default function AdminDashboard() {
               <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-orange-100 rounded-xl">
-                    <ShoppingBag className="w-6 h-6 text-orange-600" />
+                    <Clock className="w-6 h-6 text-orange-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Pending Orders</p>
-                    <p className="text-2xl font-bold">{pendingOrders}</p>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
-                <CardContent className="p-6 flex items-center space-x-4">
-                  <div className="p-3 bg-red-100 rounded-xl">
-                    <Utensils className="w-6 h-6 text-red-600" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">In Kitchen</p>
-                    <p className="text-2xl font-bold">{preparingOrders}</p>
+                    <p className="text-sm text-muted-foreground">Active Orders</p>
+                    <p className="text-2xl font-bold">{pendingOrders + preparingOrders}</p>
                   </div>
                 </CardContent>
               </Card>
               <Card className="border-none shadow-md bg-white/80 backdrop-blur">
                 <CardContent className="p-6 flex items-center space-x-4">
                   <div className="p-3 bg-green-100 rounded-xl">
-                    <TrendingUp className="w-6 h-6 text-green-600" />
+                    <CheckCircle2 className="w-6 h-6 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Ready to Serve</p>
+                    <p className="text-2xl font-bold">{readyOrders}</p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="border-none shadow-md bg-white/80 backdrop-blur">
+                <CardContent className="p-6 flex items-center space-x-4">
+                  <div className="p-3 bg-blue-100 rounded-xl">
+                    <TrendingUp className="w-6 h-6 text-blue-600" />
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Served Today</p>
@@ -202,23 +204,23 @@ export default function AdminDashboard() {
               <Card className="border-none shadow-md bg-white/90 backdrop-blur cursor-pointer hover:shadow-lg transition-all" onClick={() => setActiveView('kitchen')}>
                 <CardHeader>
                   <CardTitle className="font-headline text-lg">Kitchen Status</CardTitle>
-                  <CardDescription>Currently being prepared</CardDescription>
+                  <CardDescription>Current active and recently ready orders</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {orders.filter(o => o.status === 'Preparing').slice(0, 5).map(order => (
+                    {orders.filter(o => ['Preparing', 'Ready'].includes(o.status)).slice(0, 5).map(order => (
                       <div key={order.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
                         <div className="flex items-center space-x-3">
-                          <Badge className="bg-primary">Table {order.tableId}</Badge>
+                          <Badge className={order.status === 'Ready' ? 'bg-green-500' : 'bg-primary'}>Table {order.tableId}</Badge>
                           <span className="text-sm font-medium line-clamp-1">{order.items.map(i => i.name).join(', ')}</span>
                         </div>
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                          {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Now'}
-                        </span>
+                        <Badge variant="outline" className="text-[10px] uppercase">
+                          {order.status}
+                        </Badge>
                       </div>
                     ))}
-                    {preparingOrders === 0 && (
-                      <p className="text-sm text-muted-foreground italic text-center py-4">Kitchen is currently quiet.</p>
+                    {orders.filter(o => ['Preparing', 'Ready'].includes(o.status)).length === 0 && (
+                      <p className="text-sm text-muted-foreground italic text-center py-4">No active preparation at the moment.</p>
                     )}
                   </div>
                 </CardContent>
@@ -300,15 +302,21 @@ export default function AdminDashboard() {
           <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-500">
             <BackToDashboardButton />
             <h2 className="text-2xl font-headline">Kitchen Details</h2>
+            
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {orders.filter(o => o.status === 'Preparing' || o.status === 'Pending').map((order) => (
+              {/* Active Orders Section */}
+              {orders.filter(o => ['Pending', 'Preparing', 'Ready'].includes(o.status)).map((order) => (
                 <Card key={order.id} className="border-none shadow-md bg-white/95 backdrop-blur">
                   <CardHeader className="flex flex-row items-center justify-between pb-2 border-b">
                     <div>
                       <CardTitle className="font-headline">Table {order.tableId}</CardTitle>
                       <CardDescription>{order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Just now'}</CardDescription>
                     </div>
-                    <Badge variant={order.status === 'Pending' ? 'outline' : 'default'} className={order.status === 'Pending' ? 'border-orange-500 text-orange-500' : 'bg-red-500'}>
+                    <Badge className={cn(
+                      order.status === 'Pending' && "bg-orange-100 text-orange-600",
+                      order.status === 'Preparing' && "bg-red-500 text-white",
+                      order.status === 'Ready' && "bg-green-500 text-white"
+                    )}>
                       {order.status}
                     </Badge>
                   </CardHeader>
@@ -317,7 +325,6 @@ export default function AdminDashboard() {
                       {order.items.map((item, idx) => (
                         <li key={idx} className="flex justify-between text-sm">
                           <span className="font-medium">{item.quantity}x {item.name}</span>
-                          {item.specialRequests && <span className="text-xs text-red-500 italic">Note: {item.specialRequests}</span>}
                         </li>
                       ))}
                     </ul>
@@ -329,9 +336,37 @@ export default function AdminDashboard() {
                   </CardContent>
                 </Card>
               ))}
-              {orders.filter(o => o.status === 'Preparing' || o.status === 'Pending').length === 0 && (
-                <div className="col-span-full py-12 text-center text-muted-foreground">
-                  No active orders in the kitchen.
+            </div>
+
+            <Separator className="my-8" />
+            <h3 className="text-lg font-headline text-muted-foreground mb-4">Recently Completed (Served)</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 opacity-80">
+              {orders.filter(o => o.status === 'Served').slice(0, 6).map((order) => (
+                <Card key={order.id} className="border-none shadow-sm bg-muted/20 backdrop-blur grayscale-[0.5]">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2 border-b">
+                    <div>
+                      <CardTitle className="font-headline text-sm">Table {order.tableId}</CardTitle>
+                      <CardDescription className="text-[10px]">{order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Done'}</CardDescription>
+                    </div>
+                    <Badge variant="outline" className="text-green-600 border-green-200 bg-green-50 text-[10px]">
+                      COMPLETED
+                    </Badge>
+                  </CardHeader>
+                  <CardContent className="pt-3">
+                    <ul className="space-y-1">
+                      {order.items.map((item, idx) => (
+                        <li key={idx} className="text-xs text-muted-foreground">
+                          {item.quantity}x {item.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              ))}
+              {orders.filter(o => o.status === 'Served').length === 0 && (
+                <div className="col-span-full py-8 text-center text-muted-foreground italic text-sm">
+                  No orders have been completed yet.
                 </div>
               )}
             </div>
