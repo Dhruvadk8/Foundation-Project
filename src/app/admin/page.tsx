@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useState } from 'react'
@@ -6,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { collection, query, orderBy, doc, getDoc } from 'firebase/firestore'
 import { useFirestore, useCollection, useMemoFirebase, useUser, useAuth } from '@/firebase'
 import { Order, Table as RestaurantTable } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
