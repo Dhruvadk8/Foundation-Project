@@ -4,13 +4,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { collection, query, orderBy, doc, getDoc, serverTimestamp } from 'firebase/firestore'
-import { useFirestore, useCollection, useMemoFirebase, useUser, useAuth, addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase'
+import { useFirestore, useCollection, useMemoFirebase, useUser, useAuth, addDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase'
 import { Order, MenuItem } from '@/lib/types'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit, ChevronLeft } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -130,11 +130,22 @@ export default function AdminDashboard() {
     return ''
   }
 
+  const BackToDashboardButton = () => (
+    <Button 
+      variant="ghost" 
+      size="sm" 
+      onClick={() => setActiveView('dashboard')}
+      className="mb-4 -ml-2 text-muted-foreground hover:text-primary transition-colors"
+    >
+      <ChevronLeft className="w-4 h-4 mr-1" /> Back to Dashboard
+    </Button>
+  )
+
   const renderContent = () => {
     switch (activeView) {
       case 'dashboard':
         return (
-          <div className="space-y-8 animate-in fade-in duration-500">
+          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <Card className="border-none shadow-md">
                 <CardContent className="p-6 flex items-center space-x-4">
@@ -194,9 +205,9 @@ export default function AdminDashboard() {
                       <div key={order.id} className="flex items-center justify-between p-3 bg-muted/20 rounded-lg">
                         <div className="flex items-center space-x-3">
                           <Badge className="bg-primary">Table {order.tableId}</Badge>
-                          <span className="text-sm font-medium">{order.items.map(i => i.name).join(', ')}</span>
+                          <span className="text-sm font-medium line-clamp-1">{order.items.map(i => i.name).join(', ')}</span>
                         </div>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">
                           {order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Now'}
                         </span>
                       </div>
@@ -226,7 +237,8 @@ export default function AdminDashboard() {
         )
       case 'orders':
         return (
-          <div className="space-y-6 animate-in fade-in duration-500">
+          <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-500">
+            <BackToDashboardButton />
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-headline">Order History</h2>
             </div>
@@ -247,7 +259,7 @@ export default function AdminDashboard() {
                     <TableRow key={order.id}>
                       <TableCell className="font-mono text-xs text-muted-foreground">#{order.id.substring(0, 6)}</TableCell>
                       <TableCell className="font-bold">Table {order.tableId}</TableCell>
-                      <TableCell className="text-sm">
+                      <TableCell className="text-sm max-w-xs truncate">
                         {order.items.map(i => `${i.quantity}x ${i.name}`).join(', ')}
                       </TableCell>
                       <TableCell className="font-bold text-primary">${order.totalPrice.toFixed(2)}</TableCell>
@@ -266,6 +278,13 @@ export default function AdminDashboard() {
                       </TableCell>
                     </TableRow>
                   ))}
+                  {orders.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-12 text-muted-foreground italic">
+                        No orders recorded yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </Card>
@@ -273,7 +292,8 @@ export default function AdminDashboard() {
         )
       case 'qr':
         return (
-          <div className="space-y-6 animate-in fade-in duration-500">
+          <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-500">
+            <BackToDashboardButton />
             <h2 className="text-2xl font-headline">QR Management</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {MOCK_TABLES.map((table) => (
@@ -282,15 +302,15 @@ export default function AdminDashboard() {
                     <CardTitle className="font-headline">{table.name}</CardTitle>
                   </CardHeader>
                   <CardContent className="flex flex-col items-center">
-                    <div className="bg-white p-4 rounded-xl border mb-4">
+                    <div className="bg-white p-4 rounded-xl border mb-4 shadow-sm">
                       <QRCodeSVG value={`${getBaseUrl()}/table/${table.id}`} size={160} />
                     </div>
                     <p className="text-xs text-muted-foreground break-all px-4 mb-4">
                       {getBaseUrl()}/table/{table.id}
                     </p>
                     <div className="flex gap-2 w-full">
-                      <Button variant="outline" size="sm" className="flex-1"><Download className="w-4 h-4 mr-2" /> Save</Button>
-                      <Button variant="outline" size="sm" className="flex-1"><Printer className="w-4 h-4 mr-2" /> Print</Button>
+                      <Button variant="outline" size="sm" className="flex-1 gap-2"><Download className="w-4 h-4" /> Save</Button>
+                      <Button variant="outline" size="sm" className="flex-1 gap-2"><Printer className="w-4 h-4" /> Print</Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -300,12 +320,13 @@ export default function AdminDashboard() {
         )
       case 'menu':
         return (
-          <div className="space-y-6 animate-in fade-in duration-500">
+          <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-500">
+            <BackToDashboardButton />
             <div className="flex items-center justify-between">
               <h2 className="text-2xl font-headline">Menu Management</h2>
               <Dialog>
                 <DialogTrigger asChild>
-                  <Button className="bg-primary hover:bg-primary/90">
+                  <Button className="bg-primary hover:bg-primary/90 shadow-md">
                     <Plus className="w-4 h-4 mr-2" /> Add New Item
                   </Button>
                 </DialogTrigger>
@@ -344,7 +365,7 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                   <DialogFooter>
-                    <Button onClick={handleAddItem} disabled={isAddingItem}>
+                    <Button onClick={handleAddItem} disabled={isAddingItem} className="w-full sm:w-auto">
                       {isAddingItem ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Item"}
                     </Button>
                   </DialogFooter>
@@ -379,8 +400,8 @@ export default function AdminDashboard() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Button variant="ghost" size="icon" className="text-muted-foreground"><Edit className="w-4 h-4" /></Button>
-                        <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => handleDeleteItem(item.id)}>
+                        <Button variant="ghost" size="icon" className="text-muted-foreground h-8 w-8"><Edit className="w-4 h-4" /></Button>
+                        <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50 h-8 w-8" onClick={() => handleDeleteItem(item.id)}>
                           <Trash2 className="w-4 h-4" />
                         </Button>
                       </TableCell>
@@ -410,23 +431,23 @@ export default function AdminDashboard() {
           <h2 className="text-2xl font-headline text-primary">QR Bistro</h2>
         </div>
         <nav className="flex-1 p-4 space-y-1">
-          <Button variant="ghost" className={cn("w-full justify-start", activeView === 'dashboard' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('dashboard')}>
-            <LayoutDashboard className="w-4 h-4 mr-2" /> Dashboard
+          <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'dashboard' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('dashboard')}>
+            <LayoutDashboard className="w-4 h-4" /> Dashboard
           </Button>
-          <Button variant="ghost" className={cn("w-full justify-start", activeView === 'orders' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('orders')}>
-            <ShoppingBag className="w-4 h-4 mr-2" /> All Orders
+          <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'orders' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('orders')}>
+            <ShoppingBag className="w-4 h-4" /> All Orders
           </Button>
-          <Button variant="ghost" className={cn("w-full justify-start", activeView === 'qr' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('qr')}>
-            <QrCode className="w-4 h-4 mr-2" /> QR Generation
+          <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'qr' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('qr')}>
+            <QrCode className="w-4 h-4" /> QR Generation
           </Button>
-          <Button variant="ghost" className={cn("w-full justify-start", activeView === 'menu' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('menu')}>
-            <Utensils className="w-4 h-4 mr-2" /> Menu Items
+          <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'menu' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('menu')}>
+            <Utensils className="w-4 h-4" /> Menu Items
           </Button>
         </nav>
         <div className="p-4 border-t space-y-2">
-          <Button variant="ghost" className="w-full justify-start text-muted-foreground"><Settings className="w-4 h-4 mr-2" /> Settings</Button>
-          <Button variant="ghost" className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => signOut(auth)}>
-            <LogOut className="w-4 h-4 mr-2" /> Log Out
+          <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground"><Settings className="w-4 h-4" /> Settings</Button>
+          <Button variant="ghost" className="w-full justify-start gap-2 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={() => signOut(auth)}>
+            <LogOut className="w-4 h-4" /> Log Out
           </Button>
         </div>
       </aside>
@@ -440,7 +461,7 @@ export default function AdminDashboard() {
               <p className="text-xs font-bold text-foreground">{user.email?.split('@')[0]}</p>
               <p className="text-[10px] text-muted-foreground uppercase">Administrator</p>
             </div>
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shadow-md">
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shadow-md border-2 border-white">
               {user.email?.substring(0, 2).toUpperCase()}
             </div>
           </div>
