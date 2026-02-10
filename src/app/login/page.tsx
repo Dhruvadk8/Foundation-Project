@@ -3,13 +3,14 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { doc, getDoc } from 'firebase/firestore'
 import { useAuth, useUser, useFirestore, initiateEmailSignIn } from '@/firebase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { UtensilsCrossed, Loader2, ShieldCheck } from 'lucide-react'
+import { ShieldCheck, Loader2 } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { signOut } from 'firebase/auth'
 
@@ -24,15 +25,13 @@ export default function LoginPage() {
 
   useEffect(() => {
     const checkAdmin = async () => {
-      if (user && !isUserLoading) {
+      if (user && !isUserLoading && !user.isAnonymous) {
         setIsLoading(true)
         try {
-          // Check if user is in roles_admin collection
           const adminDoc = await getDoc(doc(db, 'roles_admin', user.uid))
           if (adminDoc.exists()) {
             router.push('/admin')
           } else {
-            // Not an admin, sign out and show error
             await signOut(auth)
             toast({
               variant: "destructive",
@@ -108,9 +107,7 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-              </div>
+              <Label htmlFor="password">Password</Label>
               <Input 
                 id="password" 
                 type="password" 
@@ -122,9 +119,14 @@ export default function LoginPage() {
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
             <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90" disabled={isLoading}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Secure Login
+              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Secure Login"}
             </Button>
+            <div className="text-sm text-center text-muted-foreground">
+              New owner?{' '}
+              <Link href="/signup" className="text-primary hover:underline font-bold">
+                Create Admin Account
+              </Link>
+            </div>
             <div className="text-xs text-center text-muted-foreground">
               Unauthorized access is strictly prohibited and monitored.
             </div>
