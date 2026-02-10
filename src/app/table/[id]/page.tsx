@@ -8,15 +8,14 @@ import { useFirestore, useCollection, useMemoFirebase, addDocumentNonBlocking, u
 import { MOCK_CATEGORIES, MOCK_TABLES } from '@/lib/mock-data'
 import { MenuItem, OrderItem, OrderStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter } from '@/components/ui/card'
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft, Loader2, UtensilsCrossed } from 'lucide-react'
+import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft, Loader2, UtensilsCrossed, Tag } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from '@/components/ui/sheet'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Input } from '@/components/ui/input'
 import { toast } from '@/hooks/use-toast'
-import Image from 'next/image'
 import { summarizeOrderDetails } from '@/ai/flows/summarize-order-details'
 
 export default function CustomerMenu() {
@@ -280,27 +279,18 @@ export default function CustomerMenu() {
         </div>
       </div>
 
-      {/* Live Menu Items Grid */}
+      {/* Live Menu Items Grid (No Photos) */}
       <main className="flex-1 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {filteredMenu.map((item) => (
-          <Card key={item.id} className="overflow-hidden border-none shadow-md bg-white group hover:shadow-lg transition-all duration-300">
-            <div className="relative h-56 w-full overflow-hidden">
-              <Image 
-                src={item.image} 
-                alt={item.name} 
-                fill 
-                className="object-cover group-hover:scale-105 transition-transform duration-700"
-                data-ai-hint="food dish"
-              />
-              <div className="absolute top-3 right-3">
-                <Badge className="bg-white/95 text-primary font-bold shadow-sm backdrop-blur py-1 px-3 text-sm">
-                  ${item.price.toFixed(2)}
-                </Badge>
-              </div>
-            </div>
-            <CardContent className="p-5 space-y-3">
-              <h3 className="text-xl font-headline text-foreground">{item.name}</h3>
-              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed h-10">
+          <Card key={item.id} className="border-none shadow-md bg-white group hover:shadow-lg transition-all duration-300">
+            <CardHeader className="flex flex-row items-start justify-between p-5 pb-2">
+              <CardTitle className="text-xl font-headline text-foreground">{item.name}</CardTitle>
+              <Badge className="bg-primary/10 text-primary font-bold border-none py-1 px-3 text-sm">
+                ${item.price.toFixed(2)}
+              </Badge>
+            </CardHeader>
+            <CardContent className="p-5 pt-0 space-y-3">
+              <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed">
                 {item.description}
               </p>
             </CardContent>
