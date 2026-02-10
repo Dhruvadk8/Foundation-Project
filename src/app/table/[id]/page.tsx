@@ -1,16 +1,16 @@
 
 "use client"
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { collection, serverTimestamp } from 'firebase/firestore'
-import { useFirestore, addDocumentNonBlocking } from '@/firebase'
+import { useFirestore, addDocumentNonBlocking, useUser, useAuth, initiateAnonymousSignIn } from '@/firebase'
 import { MOCK_MENU, MOCK_CATEGORIES, MOCK_TABLES } from '@/lib/mock-data'
 import { MenuItem, OrderItem, OrderStatus } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft } from 'lucide-react'
+import { ShoppingCart, Plus, Minus, CheckCircle2, Search, ArrowLeft, Loader2 } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from '@/components/ui/sheet'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -21,6 +21,8 @@ import { summarizeOrderDetails } from '@/ai/flows/summarize-order-details'
 
 export default function CustomerMenu() {
   const db = useFirestore()
+  const auth = useAuth()
+  const { user, isUserLoading } = useUser()
   const { id: tableId } = useParams()
   const router = useRouter()
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -28,6 +30,13 @@ export default function CustomerMenu() {
   const [isOrdered, setIsOrdered] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [isOrdering, setIsOrdering] = useState(false)
+
+  // Ensure customer is signed in (anonymously or otherwise)
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth)
+    }
+  }, [user, isUserLoading, auth])
 
   const tableName = MOCK_TABLES.find(t => t.id === tableId)?.name || `Table ${tableId}`
 
@@ -66,7 +75,7 @@ export default function CustomerMenu() {
   const cartTotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0)
 
   const placeOrder = async () => {
-    if (cart.length === 0) return
+    if (cart.length === 0 || !user) return
     setIsOrdering(true)
     try {
       // Generate AI Summary for chef
@@ -80,6 +89,7 @@ export default function CustomerMenu() {
 
       addDocumentNonBlocking(collection(db, 'orders'), {
         tableId,
+        customerId: user.uid, // Required by security rules
         items: cart,
         totalPrice: cartTotal,
         status: 'Pending' as OrderStatus,
@@ -103,6 +113,14 @@ export default function CustomerMenu() {
     } finally {
       setIsOrdering(false)
     }
+  }
+
+  if (isUserLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    )
   }
 
   if (isOrdered) {
@@ -204,7 +222,7 @@ export default function CustomerMenu() {
                 </div>
                 <Button 
                   onClick={placeOrder} 
-                  disabled={cart.length === 0 || isOrdering}
+                  disabled={cart.length === 0 || isOrdering || !user}
                   className="w-full bg-primary hover:bg-primary/90 h-14 text-lg font-headline rounded-xl"
                 >
                   {isOrdering ? "Placing Order..." : "Confirm & Place Order"}

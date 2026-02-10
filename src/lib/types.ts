@@ -28,6 +28,7 @@ export interface OrderItem {
 export interface Order {
   id: string;
   tableId: string;
+  customerId: string;
   items: OrderItem[];
   totalPrice: number;
   status: OrderStatus;
