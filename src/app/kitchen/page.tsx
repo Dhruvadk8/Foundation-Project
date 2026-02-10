@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useRef } from 'react'
@@ -8,7 +9,7 @@ import { Order, OrderStatus } from '@/lib/types'
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { ChefHat, Clock, CheckCircle, Flame, BellRing, Loader2, LogOut } from 'lucide-react'
+import { ChefHat, Clock, CheckCircle, Flame, BellRing, Loader2, LogOut, Home } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { toast } from '@/hooks/use-toast'
 import { format } from 'date-fns'
@@ -127,6 +128,9 @@ export default function KitchenDashboard() {
     <div className="flex flex-col h-screen animate-mesh overflow-hidden">
       <header className="bg-white/80 backdrop-blur border-b p-4 flex items-center justify-between shadow-sm sticky top-0 z-10">
         <div className="flex items-center space-x-3">
+          <Button variant="ghost" size="icon" onClick={() => router.push('/')} className="mr-2">
+            <Home className="w-5 h-5 text-muted-foreground" />
+          </Button>
           <div className="bg-primary/10 p-2 rounded-full">
             <ChefHat className="w-6 h-6 text-primary" />
           </div>

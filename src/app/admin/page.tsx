@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from 'react'
@@ -9,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
-import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit, ChevronLeft } from 'lucide-react'
+import { LayoutDashboard, ShoppingBag, Utensils, Settings, Search, Filter, TrendingUp, Users, DollarSign, Loader2, QrCode, Download, Printer, LogOut, Plus, Trash2, Edit, ChevronLeft, Home } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -22,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { toast } from '@/hooks/use-toast'
 import { Separator } from '@/components/ui/separator'
 
-type AdminView = 'dashboard' | 'orders' | 'qr' | 'menu'
+type AdminView = 'dashboard' | 'orders' | 'qr' | 'menu' | 'kitchen'
 
 export default function AdminDashboard() {
   const db = useFirestore()
@@ -199,7 +200,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <Card className="border-none shadow-md bg-white/90 backdrop-blur">
+              <Card className="border-none shadow-md bg-white/90 backdrop-blur cursor-pointer hover:shadow-lg transition-all" onClick={() => setActiveView('kitchen')}>
                 <CardHeader>
                   <CardTitle className="font-headline text-lg">Kitchen Status</CardTitle>
                   <CardDescription>Currently being prepared</CardDescription>
@@ -293,6 +294,48 @@ export default function AdminDashboard() {
                 </TableBody>
               </Table>
             </Card>
+          </div>
+        )
+      case 'kitchen':
+        return (
+          <div className="space-y-6 animate-in fade-in slide-in-from-left-4 duration-500">
+            <BackToDashboardButton />
+            <h2 className="text-2xl font-headline">Kitchen Details</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {orders.filter(o => o.status === 'Preparing' || o.status === 'Pending').map((order) => (
+                <Card key={order.id} className="border-none shadow-md bg-white/95 backdrop-blur">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2 border-b">
+                    <div>
+                      <CardTitle className="font-headline">Table {order.tableId}</CardTitle>
+                      <CardDescription>{order.timestamp?.toDate ? format(order.timestamp.toDate(), 'HH:mm') : 'Just now'}</CardDescription>
+                    </div>
+                    <Badge variant={order.status === 'Pending' ? 'outline' : 'default'} className={order.status === 'Pending' ? 'border-orange-500 text-orange-500' : 'bg-red-500'}>
+                      {order.status}
+                    </Badge>
+                  </CardHeader>
+                  <CardContent className="pt-4">
+                    <ul className="space-y-2">
+                      {order.items.map((item, idx) => (
+                        <li key={idx} className="flex justify-between text-sm">
+                          <span className="font-medium">{item.quantity}x {item.name}</span>
+                          {item.specialRequests && <span className="text-xs text-red-500 italic">Note: {item.specialRequests}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    {order.summary && (
+                      <div className="mt-4 p-2 bg-muted/30 rounded text-xs italic">
+                        Chef's Note: {order.summary}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+              {orders.filter(o => o.status === 'Preparing' || o.status === 'Pending').length === 0 && (
+                <div className="col-span-full py-12 text-center text-muted-foreground">
+                  No active orders in the kitchen.
+                </div>
+              )}
+            </div>
           </div>
         )
       case 'qr':
@@ -443,6 +486,9 @@ export default function AdminDashboard() {
           <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'dashboard' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('dashboard')}>
             <LayoutDashboard className="w-4 h-4" /> Dashboard
           </Button>
+          <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'kitchen' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('kitchen')}>
+            <ChefHat className="w-4 h-4" /> Kitchen Details
+          </Button>
           <Button variant="ghost" className={cn("w-full justify-start gap-2", activeView === 'orders' && "bg-primary/10 text-primary font-bold")} onClick={() => setActiveView('orders')}>
             <ShoppingBag className="w-4 h-4" /> All Orders
           </Button>
@@ -454,7 +500,7 @@ export default function AdminDashboard() {
           </Button>
         </nav>
         <div className="p-4 border-t space-y-2">
-          <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground"><Settings className="w-4 h-4" /> Settings</Button>
+          <Button variant="ghost" className="w-full justify-start gap-2 text-muted-foreground" onClick={() => router.push('/')}><Home className="w-4 h-4" /> Back to Home</Button>
           <Button variant="ghost" className="w-full justify-start gap-2 text-red-500 hover:text-red-600 hover:bg-red-50" onClick={handleSignOut}>
             <LogOut className="w-4 h-4" /> Log Out
           </Button>
@@ -464,7 +510,9 @@ export default function AdminDashboard() {
       {/* Main Content */}
       <main className="flex-1 overflow-auto flex flex-col">
         <header className="h-16 bg-white/80 backdrop-blur border-b px-8 flex items-center justify-between sticky top-0 z-10">
-          <h1 className="text-xl font-headline capitalize">{activeView}</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-xl font-headline capitalize">{activeView.replace('-', ' ')}</h1>
+          </div>
           <div className="flex items-center space-x-4">
             <div className="text-right hidden sm:block">
               <p className="text-xs font-bold text-foreground">{user.email?.split('@')[0]}</p>
@@ -473,6 +521,9 @@ export default function AdminDashboard() {
             <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold shadow-md border-2 border-white">
               {user.email?.substring(0, 2).toUpperCase()}
             </div>
+            <Button variant="ghost" size="icon" className="lg:hidden text-primary" onClick={() => router.push('/')}>
+              <Home className="w-5 h-5" />
+            </Button>
             <Button variant="ghost" size="icon" className="lg:hidden text-red-500" onClick={handleSignOut}>
               <LogOut className="w-5 h-5" />
             </Button>
