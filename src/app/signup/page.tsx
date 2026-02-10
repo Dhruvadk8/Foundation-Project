@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react'
@@ -24,11 +23,10 @@ export default function SignupPage() {
   const router = useRouter()
 
   useEffect(() => {
-    // Only redirect if they are a FULL user, not anonymous
-    if (user && !isUserLoading && !user.isAnonymous) {
+    if (user && !isUserLoading && !user.isAnonymous && !isLoading) {
       router.push('/admin')
     }
-  }, [user, isUserLoading, router])
+  }, [user, isUserLoading, router, isLoading])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -51,25 +49,27 @@ export default function SignupPage() {
     }
 
     setIsLoading(true)
-    try {
-      // For this prototype, we'll listen for the auth state change
-      // and then manually create the admin record if successful.
-      // initiateEmailSignUp is non-blocking as per guidelines.
-      initiateEmailSignUp(auth, email, password)
-      
-      // We'll use a timeout or better yet, the useEffect will handle the redirect
-      // But we need to ensure the roles_admin record is created.
-      // Since initiateEmailSignUp is non-blocking, we rely on the onAuthStateChanged
-      // However, to ensure they become an admin, we'll try to set the record
-      // in the background once the user object is available.
-    } catch (error) {
-      setIsLoading(false)
-      toast({
-        variant: "destructive",
-        title: "Signup Failed",
-        description: "An error occurred during sign up.",
+    
+    // We call the non-blocking function and handle the error via .catch
+    initiateEmailSignUp(auth, email, password)
+      .catch((error: any) => {
+        setIsLoading(false)
+        let message = "An error occurred during sign up."
+        
+        if (error.code === 'auth/email-already-in-use') {
+          message = "This email is already registered. Please sign in instead."
+        } else if (error.code === 'auth/weak-password') {
+          message = "Password is too weak. Please use at least 6 characters."
+        } else if (error.code === 'auth/invalid-email') {
+          message = "Please enter a valid email address."
+        }
+
+        toast({
+          variant: "destructive",
+          title: "Signup Failed",
+          description: message,
+        })
       })
-    }
   }
 
   // Effect to handle the admin record creation after successful signup
@@ -77,13 +77,14 @@ export default function SignupPage() {
     if (user && !user.isAnonymous && isLoading) {
       const createAdminRecord = async () => {
         try {
+          // Create the admin role record
           await setDoc(doc(db, 'roles_admin', user.uid), {
             email: user.email,
             createdAt: new Date(),
             role: 'owner'
           })
           
-          // Also create a user profile
+          // Create the user profile
           await setDoc(doc(db, 'users', user.uid), {
             id: user.uid,
             email: user.email,
@@ -98,6 +99,11 @@ export default function SignupPage() {
           router.push('/admin')
         } catch (e) {
           console.error("Failed to create admin record", e)
+          toast({
+            variant: "destructive",
+            title: "Database Error",
+            description: "Could not create admin profile. Please contact support.",
+          })
         } finally {
           setIsLoading(false)
         }
@@ -136,6 +142,7 @@ export default function SignupPage() {
                 placeholder="chef@qrbistro.com" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
                 required
               />
             </div>
@@ -146,6 +153,7 @@ export default function SignupPage() {
                 type="password" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
                 required
               />
             </div>
@@ -156,6 +164,7 @@ export default function SignupPage() {
                 type="password" 
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={isLoading}
                 required
               />
             </div>

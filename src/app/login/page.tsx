@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react'
@@ -25,6 +24,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     const checkAdmin = async () => {
+      // If we have a user who is not anonymous and we are in a loading state (from a login attempt)
       if (user && !isUserLoading && !user.isAnonymous) {
         setIsLoading(true)
         try {
@@ -61,16 +61,24 @@ export default function LoginPage() {
     }
 
     setIsLoading(true)
-    try {
-      initiateEmailSignIn(auth, email, password)
-    } catch (error) {
-      setIsLoading(false)
-      toast({
-        variant: "destructive",
-        title: "Login Failed",
-        description: "Invalid email or password.",
+    
+    initiateEmailSignIn(auth, email, password)
+      .catch((error: any) => {
+        setIsLoading(false)
+        let message = "Invalid email or password."
+        
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+          message = "Invalid email or password."
+        } else if (error.code === 'auth/too-many-requests') {
+          message = "Too many failed attempts. Please try again later."
+        }
+
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: message,
+        })
       })
-    }
   }
 
   if (isUserLoading) {
@@ -103,6 +111,7 @@ export default function LoginPage() {
                 placeholder="owner@qrbistro.com" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
                 required
               />
             </div>
@@ -113,6 +122,7 @@ export default function LoginPage() {
                 type="password" 
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
                 required
               />
             </div>
